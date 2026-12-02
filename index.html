@@ -225,15 +225,18 @@ const BTYPES={
  otomotiv:{group:'fab',name:'Otomotiv fabrikası',short:'Otomotiv Fabrikası',cost:150000000,daily:60000,days:90},
  kuyumf:{group:'fab',name:'Kuyumcu atölyesi',short:'Kuyum Atölyesi',cost:10000000,daily:8000,days:20},
  bakkal:{group:'mag',name:'Market',short:'Market',cost:800000,daily:1400,days:8,cats:['gida'],slots:4,mult:1,attr:1},
- super:{group:'mag',name:'Süpermarket',short:'Süpermarket',cost:4000000,daily:6000,days:20,cats:['gida','ev','hobi'],slots:8,mult:1.6,attr:1.1},
+ super:{group:'mag',name:'Süpermarket',short:'Süpermarket',cost:4000000,daily:6000,days:20,cats:['gida','ev','hobi','bakim'],slots:8,mult:1.6,attr:1.1},
  giyim:{group:'mag',name:'Giyim mağazası',short:'Giyim Mağazası',cost:1500000,daily:2500,days:10,cats:['giyim'],slots:4,mult:1,attr:1},
  elekm:{group:'mag',name:'Elektronik mağazası',short:'Elektronik Mağazası',cost:2500000,daily:3500,days:12,cats:['elektronik'],slots:4,mult:1,attr:1},
  evm:{group:'mag',name:'Mobilya ve ev mağazası',short:'Ev Mağazası',cost:2000000,daily:3000,days:12,cats:['ev'],slots:4,mult:1,attr:1},
  hobim:{group:'mag',name:'Kırtasiye, oyuncak ve spor',short:'Kırtasiye-Oyuncak',cost:1000000,daily:2000,days:8,cats:['hobi'],slots:4,mult:1,attr:1},
  kuyumcu:{group:'mag',name:'Kuyumcu',short:'Kuyumcu',cost:3000000,daily:3000,days:10,cats:['kuyum'],slots:2,mult:1,attr:1},
  galeri:{group:'mag',name:'Oto galeri',short:'Oto Galeri',cost:15000000,daily:12000,days:20,cats:['oto'],slots:2,mult:1,attr:1},
- avm:{group:'mag',name:'Büyük mağaza (AVM)',short:'AVM Mağazası',cost:25000000,daily:25000,days:40,cats:['gida','giyim','elektronik','ev','hobi','kuyum'],slots:12,mult:2,attr:1.3},
- online:{group:'mag',name:'Online mağaza (e-ticaret, tüm Türkiye)',short:'Online Mağaza',cost:3000000,daily:4000,days:15,cats:['gida','giyim','elektronik','ev','hobi','kuyum'],slots:8,mult:2,attr:0.6,online:true},
+ avm:{group:'mag',name:'Büyük mağaza (AVM)',short:'AVM Mağazası',cost:25000000,daily:25000,days:40,cats:['gida','giyim','elektronik','ev','hobi','kuyum','bakim'],slots:12,mult:2,attr:1.3},
+ online:{group:'mag',name:'Online mağaza (e-ticaret, tüm Türkiye)',short:'Online Mağaza',cost:3000000,daily:4000,days:15,cats:['gida','giyim','elektronik','ev','hobi','kuyum','bakim','yedek'],slots:8,mult:2,attr:0.6,online:true},
+ kozmetik:{group:'mag',name:'Kozmetik ve kişisel bakım',short:'Kozmetik Mağazası',cost:1500000,daily:2500,days:10,cats:['bakim'],slots:4,mult:1,attr:1},
+ yapim:{group:'mag',name:'Yapı market',short:'Yapı Market',cost:5000000,daily:6000,days:20,cats:['yapi','ev'],slots:6,mult:1.3,attr:1},
+ yedekm:{group:'mag',name:'Oto yedek parça ve lastik',short:'Yedek Parça',cost:2000000,daily:3000,days:10,cats:['yedek'],slots:4,mult:1,attr:1},
  depo:{group:'dep',name:'Ana depo',short:'Ana Depo',cost:1500000,daily:1500,days:10},
  otel3:{group:'otl',name:'Şehir oteli (3 yıldız)',short:'3★ Otel',cost:70000000,daily:120000,days:60},
  otel4:{group:'otl',name:'Otel (4 yıldız)',short:'4★ Otel',cost:150000000,daily:486000,days:80},
@@ -246,7 +249,8 @@ const BTYPES={
  lojistik:{group:'loj',name:'Lojistik merkezi (tır filosu)',short:'Lojistik Merkezi',cost:4000000,daily:4000,days:12},
 };
 const ICONS={tarla:'🚜',hayvan:'🐄',bahce:'🌳',maden:'⛏️',kuyu:'🛢️',orman:'🌲',tas:'🪨',gida:'🍽️',tekstil:'🧵',metal:'🏗️',kimya:'🧪',mobilyaf:'🪚',elektronik:'🔬',otomotiv:'🚘',kuyumf:'💎',
- bakkal:'🏪',super:'🛒',giyim:'👗',elekm:'💻',evm:'🏠',hobim:'✏️',kuyumcu:'💍',galeri:'🚙',avm:'🏬',online:'🌐',depo:'📦',lojistik:'🚚',sube:'🏛️',danisman:'💼',ymm:'🧮',otel3:'🏨',otel4:'🏨',otel5:'🏝️',butik:'🏡',yazlik:'🏖️',
+ bakkal:'🏪',super:'🛒',giyim:'👗',elekm:'💻',evm:'🏠',hobim:'✏️',kuyumcu:'💍',galeri:'🚙',avm:'🏬',online:'🌐',depo:'📦',kozmetik:'💄',yapim:'🧰',yedekm:'🛞',lojistik:'🚚',sube:'🏛️',danisman:'💼',ymm:'🧮',otel3:'🏨',otel4:'🏨',otel5:'🏝️',butik:'🏡',yazlik:'🏖️',
+ deri:'🟫',kirectasi:'🪨',kimyasal:'⚗️',kaucuk:'⚫',gazoz:'🥤',ayran:'🥛',dondurma:'🍦',pizza:'🍕',ayakkabi:'👟',canta:'👜',gomlek:'👔',mont:'🧥',nevresim:'🛏️',havlu:'🧺',yatak:'🛌',koltuk:'🛋️',camasir:'🫧',supurge:'🧹',laptop:'💻',top:'⚽',kitap:'📚',cadir:'⛺',saat:'⌚',sabun:'🧼',sampuan:'🧴',deterjan:'🫙',parfum:'🌸',krem:'💆',cimento:'🧱',boya:'🎨',seramik:'🔲',musluk:'🚿',lastik:'🛞',aku:'🔋',motoryag:'🛢️',balata:'🛑',
  bugday:'🌾',arpa:'🌱',misir:'🌽',pamuk:'☁️',pancar:'🍠',aycicegi:'🌻',domates:'🍅',cay:'🍃',sut:'🥛',et:'🥩',yumurta:'🥚',tavuk:'🐔',yun:'🐑',
  zeytin:'🫒',uzum:'🍇',narenciye:'🍊',findik:'🌰',fistik:'🥜',demir:'🪨',komur:'⚫',bakir:'🟠',boksit:'🟤',silis:'⏳',altin:'🪙',petrol:'🛢️',kereste:'🪵',mermer:'🏛️',
  un:'🥡',seker:'🍬',kumas:'🧵',yunip:'🧶',celik:'🔩',aluminyum:'🔘',bakirtel:'🔌',plastik:'🧴',cam:'🪟',kagit:'📄',devre:'💾',motor:'⚙️',
@@ -255,8 +259,8 @@ const ICONS={tarla:'🚜',hayvan:'🐄',bahce:'🌳',maden:'⛏️',kuyu:'🛢�
 const GROUPS={ham:'Hammadde tesisleri',fab:'Fabrikalar',mag:'Mağazalar',dep:'Depolar',loj:'Lojistik',otl:'Oteller ve turizm',fin:'Finans',hiz:'Hizmet şirketleri'};
 // tesis başına çalışan sayısı (seviye 1)
 const EMP={tarla:12,hayvan:15,bahce:12,maden:40,kuyu:25,orman:15,tas:25,gida:60,tekstil:80,metal:90,kimya:60,mobilyaf:40,elektronik:150,otomotiv:800,kuyumf:20,
- bakkal:4,super:20,giyim:6,elekm:8,evm:8,hobim:4,kuyumcu:3,galeri:10,avm:60,online:25,depo:10,lojistik:40,sube:12,otel3:40,otel4:90,otel5:220,butik:15,yazlik:8};
-const CATS={gida:'Gıda',giyim:'Giyim',ev:'Ev ve mobilya',elektronik:'Elektronik',hobi:'Kırtasiye ve oyuncak',kuyum:'Kuyum',oto:'Otomobil'};
+ bakkal:4,super:20,kozmetik:6,yapim:25,yedekm:6,giyim:6,elekm:8,evm:8,hobim:4,kuyumcu:3,galeri:10,avm:60,online:25,depo:10,lojistik:40,sube:12,otel3:40,otel4:90,otel5:220,butik:15,yazlik:8};
+const CATS={gida:'Gıda',giyim:'Giyim',ev:'Ev ve mobilya',elektronik:'Elektronik',hobi:'Kırtasiye ve oyuncak',kuyum:'Kuyum ve saat',oto:'Otomobil',bakim:'Kozmetik ve temizlik',yapi:'Yapı malzemesi',yedek:'Oto yedek parça'};
 
 // ======================= ÜRÜNLER =======================
 // tier 0 hammadde, 1 ara mamul, 2 tüketim malı. src: tesis türü. cap: seviye 1 günlük üretim.
@@ -273,6 +277,7 @@ const PRODUCTS={
  findik:R('Fındık','bahce',150,60,1), fistik:R('Antep Fıstığı','bahce',500,18,1),
  demir:R('Demir Cevheri','maden',15,700,2), komur:R('Kömür','maden',10,1000,2), bakir:R('Bakır Cevheri','maden',60,170,2),
  boksit:R('Boksit','maden',20,500,2), silis:R('Silis Kumu','maden',4,2500,1.5), altin:R('Altın (gram)','maden',3000,3.5,0.01),
+ deri:R('Deri','hayvan',150,40,1), kirectasi:R('Kireçtaşı','tas',3,3000,2),
  petrol:R('Ham Petrol','kuyu',25,400,1.5), kereste:R('Kereste','orman',18,550,2), mermer:R('Mermer','tas',40,250,3),
  // ara mamuller
  un:M('Un','gida',30,400,1,{bugday:0.93}), seker:M('Şeker','gida',30,400,1,{pancar:3.7}),
@@ -283,6 +288,7 @@ const PRODUCTS={
  kagit:M('Kağıt','kimya',55,300,1,{kereste:1.5}),
  devre:M('Elektronik Kart','elektronik',600,60,0.2,{bakirtel:1,plastik:1,cam:0.5},0.4),
  motor:M('Motor','otomotiv',150000,2,5,{celik:120,aluminyum:50,bakirtel:17}),
+ kimyasal:M('Kimyasal','kimya',60,250,1,{petrol:1.2}), kaucuk:M('Kauçuk','kimya',90,150,1,{petrol:1.6}),
  // tüketim malları: (ad, fabrika, kategori, taban fiyat, kapasite, ağırlık, tarif, kişi başı talep (milyon kişi/gün), lüks katsayısı, gider çarpanı)
  ekmek:T('Ekmek','gida','gida',15,1200,0.3,{un:0.18},150,0.2),
  makarna:T('Makarna','gida','gida',30,600,0.5,{un:0.36},60,0.3),
@@ -315,6 +321,39 @@ const PRODUCTS={
  telefon:T('Cep Telefonu','elektronik','elektronik',15000,3,0.2,{devre:5.6,aluminyum:1.4,cam:1.4},0.5,1.4),
  otomobil:T('Otomobil','otomotiv','oto',1200000,0.5,1200,{motor:1,celik:1200,cam:81,plastik:300,devre:20},0.02,1.8,3.3),
  bilezik:T('Altın Bilezik','kuyumf','kuyum',45000,1.5,0.01,{altin:6.3},0.08,1.8),
+ // yeni ticari mallar
+ gazoz:T('Gazlı İçecek','gida','gida',22,1200,1,{seker:0.25},40,0.6),
+ ayran:T('Ayran','gida','gida',20,1200,0.3,{sut:0.4},40,0.3),
+ dondurma:T('Dondurma','gida','gida',75,300,0.5,{sut:0.9,seker:0.35},15,1.0),
+ pizza:T('Dondurulmuş Pizza','gida','gida',100,250,0.6,{un:0.3,sut:1,domates:0.4},6,1.0),
+ ayakkabi:T('Ayakkabı','tekstil','giyim',1100,20,1,{deri:2.2,kumas:0.5},2,1.3),
+ canta:T('Deri Çanta','tekstil','giyim',1400,15,0.8,{deri:3.2},1,1.5),
+ gomlek:T('Gömlek','tekstil','giyim',450,60,0.3,{kumas:1.6},4,1.3),
+ mont:T('Mont','tekstil','giyim',1500,15,1.5,{kumas:3.5,plastik:2},1.2,1.4),
+ nevresim:T('Nevresim Takımı','tekstil','ev',700,40,1.2,{kumas:2.6},1.5,1.1),
+ havlu:T('Havlu','tekstil','ev',150,150,0.5,{kumas:0.55},5,0.8),
+ yatak:T('Yatak','mobilyaf','ev',6500,5,25,{kumas:12,celik:15,kereste:30},0.3,1.3),
+ koltuk:T('Koltuk Takımı','mobilyaf','ev',12000,3,40,{kereste:80,kumas:25,celik:10},0.2,1.6,2),
+ camasir:T('Çamaşır Makinesi','elektronik','elektronik',17000,2,65,{celik:45,devre:3,plastik:18},0.12,1.2),
+ supurge:T('Elektrikli Süpürge','elektronik','elektronik',3500,8,5,{plastik:4,devre:1,bakirtel:2},0.3,1.1),
+ laptop:T('Dizüstü Bilgisayar','elektronik','elektronik',25000,2,2.5,{devre:9,aluminyum:2,cam:1.5,plastik:1},0.12,1.6),
+ top:T('Futbol Topu','kimya','hobi',450,60,0.4,{kaucuk:1.2,deri:0.6},2,1.0),
+ kitap:T('Kitap','kimya','hobi',140,200,0.5,{kagit:0.9},6,1.0),
+ cadir:T('Kamp Çadırı','tekstil','hobi',2500,10,4,{kumas:6,aluminyum:2},0.3,1.4),
+ saat:T('Kol Saati','elektronik','kuyum',5000,6,0.1,{devre:1.5,celik:1,cam:0.3},0.3,1.6),
+ sabun:T('Sabun','kimya','bakim',35,500,0.2,{kimyasal:0.2},15,0.6),
+ sampuan:T('Şampuan','kimya','bakim',130,300,0.5,{kimyasal:0.5,plastik:0.3},10,0.8),
+ deterjan:T('Deterjan','kimya','bakim',260,120,3,{kimyasal:1.4,plastik:0.5},8,0.5),
+ parfum:T('Parfüm','kimya','bakim',1200,20,0.3,{kimyasal:2,cam:1},1,1.8),
+ krem:T('Cilt Bakım Kremi','kimya','bakim',300,80,0.2,{kimyasal:0.8,plastik:0.3},3,1.4),
+ cimento:T('Çimento (torba)','kimya','yapi',200,150,50,{kirectasi:20,komur:2},3,0.7),
+ boya:T('Duvar Boyası','kimya','yapi',850,40,15,{kimyasal:4,plastik:1},1,1.0),
+ seramik:T('Seramik Karo (m²)','kimya','yapi',300,100,20,{silis:15,kirectasi:5},2,1.0),
+ musluk:T('Banyo Bataryası','metal','yapi',1200,25,2,{bakirtel:2,celik:1},0.5,1.1),
+ lastik:T('Otomobil Lastiği','kimya','yedek',2800,12,10,{kaucuk:8,celik:3},0.6,1.1),
+ aku:T('Akü','metal','yedek',2400,12,15,{celik:6,plastik:3,kimyasal:4},0.4,1.0),
+ motoryag:T('Motor Yağı','kimya','yedek',500,60,4,{petrol:5,plastik:0.5},1.2,1.0),
+ balata:T('Fren Balatası','metal','yedek',700,40,1,{celik:3,kimyasal:1},0.6,1.0),
 };
 for(const k in PRODUCTS)PRODUCTS[k].name=ICONS[k]+' '+PRODUCTS[k].name;
 for(const k in BTYPES){BTYPES[k].icon=ICONS[k];BTYPES[k].name=ICONS[k]+' '+BTYPES[k].name;}
@@ -546,6 +585,8 @@ function newGame(company,capital){
  initEcon();initNews();initTour();initFin();
  addLog(`${S.company} kuruldu. Başlangıç sermayesi ${tl(capital)}.`);
 }
+function fillProducts(){const cpi=S.econ.cpi,w=S.econ.wcpi||1;for(const p in PRODUCTS){const P=PRODUCTS[p];if(S.market[p]==null)S.market[p]=(P.tier===2?P.base*0.8:P.base)*cpi;if(S.world&&S.world[p]==null)S.world[p]=P.base/KUR0*(P.tier===2?0.8:1)*w;}
+ for(const c of ALLC()){const X=S.comp[c.id];if(!X)continue;for(const p in PRODUCTS)if(PRODUCTS[p].tier===2&&!X[p])X[p]={price:cityBP(p,c.id)*rnd(0.95,1.12),q:Math.round(rnd(38,58)+(c.ab?Math.min(12,(c.wealth-1)*8):0))};}}
 function initEcon(){
  if(!S.econ)S.econ={cpi:1,wcpi:1,infl:0.022,kur:KUR0,wage:1,h:[],lastCh:0};
  if(!S.world){S.world={};for(const p in PRODUCTS){const P=PRODUCTS[p];S.world[p]=P.base/KUR0*(P.tier===2?0.8:1)*rnd(0.92,1.08);}}
@@ -803,7 +844,18 @@ function orderTo(did,p,qty,src){const d=B(did);if(!d||!isDepot(d)){toast('Önce 
 function shipDay(){const S2=ships();if(!S2.length)return;const now=S2.filter(x=>x.arr<=S.day);if(!now.length)return;S.ship=S2.filter(x=>x.arr>S.day);
  for(const x of now){const d=B(x.to);if(!d)continue;addInv(d,x.p,x.qty,x.q,x.c);addLog(`📦 ${fmt1(x.qty)} ${PRODUCTS[x.p].name} depoya ulaştı: ${d.name}.`,'good');}}
 function shipList(filter){const L=ships().filter(filter||(()=>true));if(!L.length)return '';return `<h3>🚚 Yoldaki mallar</h3><div class="scroll"><table><tr><th>Ürün</th><th class="n">Adet</th><th>Nereden</th><th>Nereye</th><th class="n">Varış</th></tr>${L.map(x=>`<tr><td>${PRODUCTS[x.p].name}</td><td class="n">${fmt1(x.qty)}</td><td>${x.from==='pazar'?'Toptan pazar':WC[x.from].f+' '+WC[x.from].n}</td><td>${esc((B(x.to)||{}).name||'?')}</td><td class="n">${Math.max(0,x.arr-S.day)} gün</td></tr>`).join('')}</table></div>`;}
-let buyM={p:null,d:null,src:'pazar',q:1000};
+let buyM={p:null,d:null,src:'pazar',q:1000};let pzT=2,pzC='';
+function prodInfo(p){const P=PRODUCTS[p],dv=mkt(p)/refP(p)-1,city='ist';
+ const src=[['🇹🇷 Yurt içi pazar',buyPrice(p),MARKET_Q,1,0],...WCK.map(k=>[`${WC[k].f} ${WC[k].n}`,impFrom(p,k,city),SELLS[k].q,impDays(k,city),impDuty(k,p)])];
+ const minP=Math.min(...src.map(x=>x[1])),maxQ=Math.max(...src.map(x=>x[2]));
+ let h=`<p>${['Hammadde','Ara mal','Nihai ürün'][P.tier]}${P.cat?' · '+CATS[P.cat]:''} · üreten: ${BTYPES[P.src].short}${P.rec?' · girdisi: '+Object.entries(P.rec).map(([i,r])=>`${PRODUCTS[i].name} ×${r}`).join(', '):''}</p>
+ <p>Pazar fiyatı ${tl2(buyPrice(p))}, normalin ${dv>=0?'%'+fmt(dv*100)+' üstünde':'%'+fmt(-dv*100)+' altında'} ${spark((S.mh||{})[p])}</p>
+ <h3>Nereden alınır? (İstanbul'a teslim)</h3><div class="scroll"><table><tr><th>Kaynak</th><th class="n">Birim fiyat</th><th class="n">Kalite</th><th class="n">Teslim</th><th class="n">Gümrük</th></tr>${src.sort((a,b)=>a[1]-b[1]).map(x=>`<tr><td>${x[0]}${x[1]===minP?' <span class="pill good">en ucuz</span>':''}${x[2]===maxQ?' <span class="pill">en kaliteli</span>':''}</td><td class="n">${tl2(x[1])}</td><td class="n">${x[2]}</td><td class="n">${x[3]} gün</td><td class="n">%${fmt(x[4]*100)}</td></tr>`).join('')}</table></div>`;
+ if(P.tier===2){const rows=CITIES.map(c=>{const D=P.dpm*c.pop*Math.pow(c.wealth,P.lux)*demandMult(p,c.id),cp=S.comp[c.id][p],ms=(S.mstats||{})[c.id]&&S.mstats[c.id][p];return {c,D,cp,ms};}).sort((a,b)=>b.D*b.cp.price-a.D*a.cp.price);
+  h+=`<h3>Türkiye'de şehirlere göre talep ve rakipler</h3><div class="scroll"><table><tr><th>Şehir</th><th class="n">Günlük talep</th><th class="n">Pazar büyüklüğü (gün)</th><th class="n">Rakip fiyatı</th><th class="n">Rakip kalitesi</th><th class="n">Senin payın</th></tr>${rows.map(r=>`<tr><td><a onclick="closeModal();go('sehir','${r.c.id}')">${r.c.name}</a></td><td class="n">${fmt1(r.D)}</td><td class="n">${tl(r.D*r.cp.price)}</td><td class="n">${tl2(r.cp.price)}</td><td class="n">${fmt(r.cp.q)}</td><td class="n">${r.ms&&r.ms.sold>0?'%'+fmt(r.ms.share*100):'—'}</td></tr>`).join('')}</table></div>
+  <h3>Dünyada talep</h3><div class="scroll"><table><tr><th>Ülke</th><th class="n">Talep endeksi</th><th class="n">Bu ürüne ilgi</th><th class="n">İhracat fiyatı (kalite 50)</th><th class="n">Yerel pazar (günlük)</th><th class="n">Yerel rakip fiyatı</th></tr>${WCK.map(k=>{const W=S.wd.c[k],fc=FCITIES.find(c=>c.ab===k),D=fc?P.dpm*fc.pop*Math.pow(fc.wealth,P.lux)*demandMult(p,fc.id):0,cp=fc&&S.comp[fc.id]&&S.comp[fc.id][p];return `<tr><td>${WC[k].f} ${WC[k].n}</td><td class="n">${W.dem.toFixed(2).replace('.',',')}</td><td class="n">${affOf(k,p).toFixed(2).replace('.',',')}</td><td class="n">${tl2(expTo(p,50,k))}</td><td class="n">${fc?fmt1(D):'—'}</td><td class="n">${cp?tl2(cp.price):'—'}</td></tr>`;}).join('')}</table></div>
+  <p class="muted">Talep endeksi 1'in üstündeyse ülkenin ekonomisi canlı demektir. "Bu ürüne ilgi" ülkenin bu ürün grubunu ne kadar sevdiğini gösterir. Yerel pazar, o ülkede mağaza açarsan satabileceğin günlük talep.</p>`;}
+ modal(`<h2>${P.name}</h2>${h}<p><button class="b" onclick="closeModal();openBuy('${p}','pazar')">📦 Depoya al</button> <button class="b2" onclick="closeModal()">Kapat</button></p>`);}
 function openBuy(p,src){const deps=S.buildings.filter(b=>isDepot(b)&&!isAbC(b.city));buyM.p=p;if(src)buyM.src=src;if(!deps.some(d=>d.id===buyM.d))buyM.d=deps[0]?.id??null;
  const P=PRODUCTS[p];if(!deps.length){modal(`<h2>${P.name}: depoya al</h2><p>Malı bekletmek için önce bir <b>📦 Ana depo</b> kurmalısın. Depo kurunca buradan pazardan ya da istediğin ülkeden ithal edip depoya koyabilirsin.</p><p><button class="b" onclick="closeModal();go('insa',{t:'depo',c:'ist'})">🏗️ Ana depo kur</button> <button class="b2" onclick="closeModal()">Kapat</button></p>`);return;}
  const d=B(buyM.d),free=Math.max(0,depotFree(d)-inbound(d)),dmax=Math.floor(free/P.w);
@@ -934,7 +986,7 @@ function askSlotName(){setSpeed(0);
  <button class="b" onclick="const n=$('#slotName').value.trim();if(n){S.slot=n;saveTo(n);folderBackup(true);closeModal();}">Kaydet</button> <button class="b2" onclick="closeModal()">Vazgeç</button>`);}
 function loadSlot(name){const o=readSlots();if(!o[name])return;S=o[name].data;migrate();if(name!==AUTO)S.slot=name;closeModal();setSpeed(0);go('harita');toast(`"${name}" yüklendi.`);}
 function deleteSlot(name){if(!confirm(`"${name}" kaydı silinsin mi?`))return;const o=readSlots();delete o[name];writeSlots(o);showSaves();}
-function migrate(){initEcon();initNews();initTour();initFin();for(const k of ['ihracat','tesvik','kdv','kv','turizm','finans','hizmet']){S.total[k]=S.total[k]||0;S.ledger[k]=S.ledger[k]||0;}for(const b of S.buildings){if(b.wageMult==null)b.wageMult=1;if(b.mor==null)b.mor=65;b.strike=b.strike||0;b.sellTo=b.sellTo||'toptan';}S.tech=S.tech||{};S.research=S.research||[];S.hold=S.hold||{};S.ipo=S.ipo||0;for(const r of S.rivals)r.shares=r.shares||1e6;for(const k of ['arge','temettu']){S.total[k]=S.total[k]||0;S.ledger[k]=S.ledger[k]||0;}S.loan=S.loan||0;S.events=S.events||[];S.quests=S.quests||{};S.rivals=S.rivals||makeRivals(S.startCash||1e7);S.total.faiz=S.total.faiz||0;S.ledger.faiz=S.ledger.faiz||0;for(const b of S.buildings){b.st=b.st||newStats();b.lastSold=b.lastSold||{};if(b.rate==null)b.rate=1;}S.prod=S.prod||{};S.total=S.total||newLedger();}
+function migrate(){initEcon();initNews();initTour();initFin();for(const k of ['ihracat','tesvik','kdv','kv','turizm','finans','hizmet']){S.total[k]=S.total[k]||0;S.ledger[k]=S.ledger[k]||0;}for(const b of S.buildings){if(b.wageMult==null)b.wageMult=1;if(b.mor==null)b.mor=65;b.strike=b.strike||0;b.sellTo=b.sellTo||'toptan';}S.tech=S.tech||{};S.research=S.research||[];S.hold=S.hold||{};S.ipo=S.ipo||0;for(const r of S.rivals)r.shares=r.shares||1e6;for(const k of ['arge','temettu']){S.total[k]=S.total[k]||0;S.ledger[k]=S.ledger[k]||0;}S.loan=S.loan||0;S.events=S.events||[];S.quests=S.quests||{};S.rivals=S.rivals||makeRivals(S.startCash||1e7);S.total.faiz=S.total.faiz||0;S.ledger.faiz=S.ledger.faiz||0;for(const b of S.buildings){b.st=b.st||newStats();b.lastSold=b.lastSold||{};if(b.rate==null)b.rate=1;}S.prod=S.prod||{};S.total=S.total||newLedger();fillProducts();}
 
 // --- Oyun klasörüne yedek (Chrome / Edge) ---
 let dirHandle=null;
@@ -1194,9 +1246,12 @@ sehir(id){
  <h3>Senin tesislerin</h3>${S.buildings.filter(b=>b.city===id).map(b=>`<div><a onclick="go('tesis',${b.id})">${esc(b.name)}</a></div>`).join('')||'<span class="muted">Yok</span>'}</div>`;
 },
 pazar(){
- const row=([p,P])=>{const d=mkt(p)/refP(p)-1;return `<tr><td>${P.name}</td><td>${['Hammadde','Ara mamul','Tüketim malı'][P.tier]}</td><td>${BTYPES[P.src].short}</td><td class="n">${tl2(buyPrice(p))}</td><td class="n">${tl2(sellPrice(p,50))}</td><td>${spark((S.mh||{})[p])}</td><td class="n ${d<-0.1?'good':d>0.1?'bad':''}">${d<-0.1?'🔻 ':d>0.1?'🔺 ':''}${d>=0?'+':'−'}%${fmt(Math.abs(d)*100)}</td><td class="n">${P.w}</td><td>${PERISH[p]?`🕒 günde %${(PERISH[p]*100).toFixed(1)} bozulur`:''}</td><td style="white-space:nowrap"><button class="b2" onclick="openBuy('${p}','pazar')">📦 Depoya al</button> <button class="b2" onclick="openBuy('${p}',bestImp('${p}','ist'))">🚢 İthal et</button></td></tr>`;};
- return `<div class="card"><h2>Toptan pazar</h2><p>📦 <b>Mal almak ve bekletmek için:</b> ürünün yanındaki <b>Depoya al</b> (yurt içi) ya da <b>İthal et</b> (ülke seçerek) düğmesine bas. Mal ana depona gelir, hemen satmak zorunda değilsin.</p><p class="muted">Pazardan her şehre mal alabilirsin (kalite ${MARKET_Q}). Fiyatlar her gün biraz, olaylarla birlikte sert değişir. Fazla stoğunu da buraya satabilirsin (satış fiyatı kaliteye göre değişir, aşağıda kalite 50 için). <b>Stokçuluk:</b> "Normale göre" sütunu fiyatın uzun vadeli ortalamasından ne kadar saptığını gösterir: 🔻 ucuzken ana depoya alıp 🔺 pahalanınca satabilirsin. Alış ve satış arasında yaklaşık %20 fark, depoda ağırlık başına günlük kira ve bazı gıdalarda bozulma olduğunu unutma.</p>
- <div class="scroll"><table><tr><th>Ürün</th><th>Tür</th><th>Üretildiği yer</th><th class="n">Alış fiyatı</th><th class="n">Satış fiyatı</th><th>Son 90 gün</th><th class="n">Normale göre</th><th class="n">Ağırlık</th><th>Raf ömrü</th><th>Al</th></tr>${Object.entries(PRODUCTS).map(row).join('')}</table></div>${shipList()}
+ const row=([p,P])=>{const d=mkt(p)/refP(p)-1;return `<tr><td><a onclick="prodInfo('${p}')">${P.name}</a></td><td>${['Hammadde','Ara mamul','Tüketim malı'][P.tier]}</td><td>${BTYPES[P.src].short}</td><td class="n">${tl2(buyPrice(p))}</td><td class="n">${tl2(sellPrice(p,50))}</td><td>${spark((S.mh||{})[p])}</td><td class="n ${d<-0.1?'good':d>0.1?'bad':''}">${d<-0.1?'🔻 ':d>0.1?'🔺 ':''}${d>=0?'+':'−'}%${fmt(Math.abs(d)*100)}</td><td class="n">${P.w}</td><td>${PERISH[p]?`🕒 günde %${(PERISH[p]*100).toFixed(1)} bozulur`:''}</td><td style="white-space:nowrap"><button class="b2" onclick="openBuy('${p}','pazar')">📦 Depoya al</button> <button class="b2" onclick="openBuy('${p}',bestImp('${p}','ist'))">🚢 İthal et</button></td></tr>`;};
+ const tc=k=>Object.values(PRODUCTS).filter(P=>P.tier===k).length;
+ const tabs=`<p>${[[0,'🌾 Hammadde'],[1,'⚙️ Ara mal'],[2,'🛍️ Nihai ürün']].map(([k,n])=>`<button class="${pzT===k?'b':'b2'}" onclick="pzT=${k};render()">${n} (${tc(k)})</button>`).join(' ')}
+ ${pzT===2?`<br><span class="muted">Grup:</span> <select onchange="pzC=this.value;render()"><option value="">Hepsi</option>${Object.entries(CATS).map(([k,n])=>`<option value="${k}" ${pzC===k?'selected':''}>${n}</option>`).join('')}</select>`:''} <span class="muted">Ürün adına dokun: şehirlerde talep, rakip fiyatları, ithalat kalitesi.</span></p>`;
+ return `<div class="card"><h2>Toptan pazar</h2>${tabs}<p>📦 <b>Mal almak ve bekletmek için:</b> ürünün yanındaki <b>Depoya al</b> (yurt içi) ya da <b>İthal et</b> (ülke seçerek) düğmesine bas. Mal ana depona gelir, hemen satmak zorunda değilsin.</p><p class="muted">Pazardan her şehre mal alabilirsin (kalite ${MARKET_Q}). Fiyatlar her gün biraz, olaylarla birlikte sert değişir. Fazla stoğunu da buraya satabilirsin (satış fiyatı kaliteye göre değişir, aşağıda kalite 50 için). <b>Stokçuluk:</b> "Normale göre" sütunu fiyatın uzun vadeli ortalamasından ne kadar saptığını gösterir: 🔻 ucuzken ana depoya alıp 🔺 pahalanınca satabilirsin. Alış ve satış arasında yaklaşık %20 fark, depoda ağırlık başına günlük kira ve bazı gıdalarda bozulma olduğunu unutma.</p>
+ <div class="scroll"><table><tr><th>Ürün</th><th>Tür</th><th>Üretildiği yer</th><th class="n">Alış fiyatı</th><th class="n">Satış fiyatı</th><th>Son 90 gün</th><th class="n">Normale göre</th><th class="n">Ağırlık</th><th>Raf ömrü</th><th>Al</th></tr>${Object.entries(PRODUCTS).filter(([p,P])=>P.tier===pzT&&(pzT<2||!pzC||P.cat===pzC)).map(row).join('')}</table></div>${shipList()}
  <p class="muted">Ana depoda saklama gideri: günde ağırlık birimi başına ${(STORE_FEE*S.econ.cpi).toFixed(3)} ₺. Şehirler arası nakliye: birim başına ağırlık × km × ${(TRANSPORT*fuelIdx()).toFixed(4)} ₺ (akaryakıt fiyatına ve enflasyona göre değişir, lojistik merkezin varsa ucuzlar). Aynı şehir içinde ücretsiz. Yurt dışı fiyatları için 🚢 Dış Ticaret sekmesine bak.</p></div>`;
 },
 stok(){const agg={};let tv=0,tc=0;const SA=stockAdvice();
@@ -1866,7 +1921,7 @@ function stockNotify(){const {A}=stockAdvice(),N=S.stN||(S.stN={});
   const t=a.t.replace(/<[^>]+>/g,'');news(`📦 Stok uyarısı: ${t.split('. ')[0]}.`,'warn');if(a.lv>=3)slowDown('Stok bitiyor');}}
 
 // ── 📣 Reklam ve ajans danışmanı ──
-const AUD={gida:'mass',giyim:'young',ev:'mass',elektronik:'young',hobi:'young',kuyum:'rich',oto:'rich',turizm:'rich'};
+const AUD={bakim:'mass',yapi:'mass',yedek:'mass',gida:'mass',giyim:'young',ev:'mass',elektronik:'young',hobi:'young',kuyum:'rich',oto:'rich',turizm:'rich'};
 const AUDN={mass:'geniş halk kitlesi',young:'gençler',rich:'yüksek gelirliler'};
 const CATN=k=>k==='turizm'?'Otel ve turizm':CATS[k]||k;
 const ADT={
