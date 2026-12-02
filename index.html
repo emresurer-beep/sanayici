@@ -723,7 +723,7 @@ function tick(){shipDay();adsDay();
  if(S.day%30===0)monthEnd();depthDay();ceoDay();if(S.day%30===0&&S.tset&&(S.tset.pm||(S.tset.pq&&S.day%90===0))&&curSp){setSpeed(0);toast(S.day%90===0?'🗓️ Çeyrek bitti: oyun duraklatıldı.':'📅 Ay bitti: oyun duraklatıldı.');}
 }
 function monthEnd(){
- monthFinance();bankMonth();fundsMonth();svcMonth();monthDividends();monthTaxes();
+ monthFinance();kurMonth();bankMonth();fundsMonth();svcMonth();monthDividends();monthTaxes();
  const L=S.ledger;const net=netOf(L);
  S.history.unshift({ay:monthStr(S.day-1),...L,net,nakit:S.cash,shock:(S.econ.lastCh||0)>0.06});if(S.history.length>60)S.history.length=60;
  addLog(`${monthStr(S.day-1)} kapandı. Faaliyet kârı: ${tl(net)} · Nakit: ${tl(S.cash)}`,net>=0?'good':'bad');
@@ -1046,8 +1046,8 @@ function modal(h){$('#modal').innerHTML=`<div class="modal"><div class="card">${
 function closeModal(){$('#modal').innerHTML='';}
 
 // ======================= ARAYÜZ =======================
-const SCREENS=[{k:'harita',i:'🗺️',n:'Harita',v:['harita','sehirler','arastirma','turizm','dis','lojistik']},{k:'sirket',i:'🏭',n:'Şirketim',v:['tesisler','stok','insa','personel','reklam']},{k:'piyasa',i:'🛒',n:'Piyasa',v:['pazar','emtia','borsa','urunrap','urunler']},{k:'rapor',i:'📊',n:'Rapor',v:['rapor','ekonomi','siralama']},{k:'finans',i:'🏦',n:'Finans',v:['banka','finans','arge']},{k:'gundem',i:'📰',n:'Gündem',v:['ozet','gundem','hedef']}];
-const TABS=[['harita','🗺️ Harita'],['ozet','Özet'],['gundem','📰 Gündem'],['hedef','🎯 Hedefler'],['tesisler','Tesislerim'],['stok','📦 Stoklarım'],['insa','İnşa Et'],['urunrap','Ürün Raporu'],['sehirler','Şehirler'],['arastirma','🔎 Pazar Araştırması'],['pazar','Toptan Pazar'],['rapor','Şirket Raporu'],['ekonomi','🌍 Ekonomi ve Vergi'],['dis','🚢 Dış Ticaret'],['personel','👷 Personel'],['reklam','📣 Reklam'],['lojistik','🚚 Lojistik'],['finans','🏛️ Finans ve Hizmet'],['turizm','🏨 Turizm'],['banka','🏦 Banka'],['emtia','📊 Emtia Borsası'],['borsa','📈 Borsa'],['arge','🔬 Ar-Ge'],['siralama','🏆 Sıralama'],['urunler','Ürünler'],['yardim','Nasıl Oynanır']];
+const SCREENS=[{k:'harita',i:'🗺️',n:'Harita',v:['harita','sehirler','arastirma','turizm','dis','lojistik']},{k:'sirket',i:'🏭',n:'Şirketim',v:['tesisler','stok','insa','personel','reklam','kurumsal']},{k:'piyasa',i:'🛒',n:'Piyasa',v:['pazar','emtia','borsa','urunrap','urunler']},{k:'rapor',i:'📊',n:'Rapor',v:['rapor','ekonomi','siralama']},{k:'finans',i:'🏦',n:'Finans',v:['banka','finans','arge']},{k:'gundem',i:'📰',n:'Gündem',v:['ozet','gundem','hedef']}];
+const TABS=[['harita','🗺️ Harita'],['ozet','Özet'],['gundem','📰 Gündem'],['hedef','🎯 Hedefler'],['tesisler','Tesislerim'],['stok','📦 Stoklarım'],['insa','İnşa Et'],['urunrap','Ürün Raporu'],['sehirler','Şehirler'],['arastirma','🔎 Pazar Araştırması'],['pazar','Toptan Pazar'],['rapor','Şirket Raporu'],['ekonomi','🌍 Ekonomi ve Vergi'],['dis','🚢 Dış Ticaret'],['personel','👷 Personel'],['reklam','📣 Reklam'],['kurumsal','🤝 Büyüme ve hukuk'],['lojistik','🚚 Lojistik'],['finans','🏛️ Finans ve Hizmet'],['turizm','🏨 Turizm'],['banka','🏦 Banka'],['emtia','📊 Emtia Borsası'],['borsa','📈 Borsa'],['arge','🔬 Ar-Ge'],['siralama','🏆 Sıralama'],['urunler','Ürünler'],['yardim','Nasıl Oynanır']];
 function go(v,arg){view=v;viewArg=arg;render();window.scrollTo(0,0);}
 function render(fromTick){
  if(!S)return;
@@ -1400,6 +1400,7 @@ dis(){const city=resCity!=='all'?resCity:'ist',port=nearPort(city);const Tr=S.tr
  <b>Nasıl ihraç ederim?</b> Tarla, maden ya da fabrika sayfasında "Fazla stoğu sat → İhracat" seç, veya ana depodan "İhraç et" düğmesine bas. Fiyat kaliteye ve dolar kuruna bağlıdır. Yeşil hücreler o yönün yurt içinden daha kârlı olduğunu gösterir. Dünya fiyatları ve kur her ay değişir.</p></div>`;
 },
 reklam(){return adView();},
+kurumsal(){return kurView();},
 emtia(){return emtiaView();},
 personel(){const list=S.buildings.filter(b=>b.buildLeft===0);let te=0,tc=0;
  const rows=list.map(b=>{const c=bCost(b).per*30;te+=emp(b);tc+=c;return `<tr><td>${BTYPES[b.type].icon} <a onclick="go('tesis',${b.id})">${esc(b.name)}</a></td><td class="n">${fmt(emp(b))}</td>
@@ -1432,7 +1433,7 @@ arge(){
  <div class="scroll"><table><tr><th>Ürün</th><th>Tür</th><th class="n">Seviye</th><th class="n">Kalite bonusu</th><th class="n">Sonraki seviye maliyeti</th><th class="n">Süre</th><th></th></tr>
  ${list.map(([p,P])=>{const busy=S.research.some(x=>x.p===p);return `<tr><td>${P.name}${used.has(p)?' <span class="pill good">üretiyorsun</span>':''}</td><td>${['Hammadde','Ara mamul','Tüketim malı'][P.tier]}</td><td class="n">${tech(p)} / ${RES_MAX}</td><td class="n">+${fmt(techQ(p))}</td>
   <td class="n">${tech(p)>=RES_MAX?'—':tl(resCost(p))}</td><td class="n">${tech(p)>=RES_MAX?'—':resDays(p)+' gün'}</td>
-  <td>${tech(p)>=RES_MAX?'✅ En üst':busy?'Sürüyor…':`<button class="b" onclick="startResearch('${p}')" ${S.cash<resCost(p)?'disabled':''}>Araştır</button>`}</td></tr>`;}).join('')}</table></div></div>`;
+  <td>${tech(p)>=RES_MAX?'✅ En üst':busy?'Sürüyor…':`<button class="b" onclick="startResearch('${p}')" ${S.cash<resCost(p)?'disabled':''}>Araştır</button>`}</td></tr>`;}).join('')}</table></div></div>`+patentCard();
 },
 hedef(){
  return `<div class="card"><h2>🎯 Hedefler</h2><p class="muted">Her hedefi tamamlayınca ödül parası kasana girer.</p><table><tr><th></th><th>Hedef</th><th>İpucu</th><th class="n">Ödül</th></tr>
@@ -1456,7 +1457,7 @@ banka(){
  ${insts().length?`<div class="scroll"><table><tr><th>Çekiliş</th><th class="n">Tutar</th><th class="n">Faiz (aylık)</th><th class="n">Aylık taksit</th><th class="n">Kalan ay</th><th class="n">Kalan anapara</th><th></th></tr>${insts().map(x=>`<tr><td>${dateStr(x.d)}</td><td class="n">${tl(x.amt)}</td><td class="n">%${(x.r*100).toFixed(2)}</td><td class="n">${tl(x.pay)}</td><td class="n">${x.m} / ${x.n}</td><td class="n">${tl(x.left)}</td><td><button class="b2" onclick="closeInst(${x.id})">Erken kapat (${tl(x.left*1.02)})</button></td></tr>`).join('')}</table></div>`:''}
  ${K.status==='aktif'?`<h3>🏛️ Kendi bankandan kredi</h3><p>Grup içi borcun: <b>${tl(S.ownLoan)}</b> · Kullanabileceğin: ${tl(ownLoanMax())} · Faiz: senin bankanın kredi faizi (aylık %${(K.rL*100).toFixed(1)}). Ödediğin faiz kendi bankana gider, grup içinde kalır.</p>
  <p><input id="olT" type="number" min="0" step="100000" value="${Math.round(Math.min(1e7,ownLoanMax()))}"> ₺ <button class="b" onclick="ownLoan(+$('#olT').value)">Çek</button> <button class="b2" onclick="ownLoan(-$('#olT').value)">Öde</button> <span class="muted">BDDK kuralı: bir banka kendi grubuna sermayesinin en fazla %25'i kadar kredi verebilir.</span></p>`:''}
- <p class="muted">Limit, şirket değerinin %60'ı kadardır (en az 2 milyon ₺). Nakit eksiye düşerse banka otomatik ek hesap açar ama aylık faizi %${(odRate()*100).toFixed(1)}'dir. Faiz oranı Merkez Bankası politikasına göre enflasyonla birlikte değişir. Kredi, kârlı bir tesisi erken kurmak için iyi bir araçtır; zarar eden tesise kredi yatırmak ise batmanın en hızlı yoludur.</p></div>`;
+ <p class="muted">Limit, şirket değerinin %60'ı kadardır (en az 2 milyon ₺). Nakit eksiye düşerse banka otomatik ek hesap açar ama aylık faizi %${(odRate()*100).toFixed(1)}'dir. Faiz oranı Merkez Bankası politikasına göre enflasyonla birlikte değişir. Kredi, kârlı bir tesisi erken kurmak için iyi bir araçtır; zarar eden tesise kredi yatırmak ise batmanın en hızlı yoludur.</p></div>`+bondsCard();
 },
 siralama(){
  const list0=[...S.rivals.map(r=>({n:r.name,v:r.value})),{n:'⭐ '+S.company+' (sen)',v:companyValue(),me:1}].sort((a,b)=>b.v-a.v);const myR=list0.findIndex(x=>x.me);const list=list0.slice(0,15);if(myR>=15)list.push({...list0[myR],rank:myR});
@@ -1757,6 +1758,8 @@ function newsDay(){
  S.pending=S.pending.filter(x=>x.day>S.day);
  for(const c of S.coupons)c.left--;S.coupons=S.coupons.filter(c=>c.left>0);
  for(const o of S.offers.filter(o=>o.exp<=S.day&&o.ty==='sendika'))unionResolve(o,0);
+ for(const o of S.offers.filter(o=>o.exp<=S.day&&o.ty==='dava'))davaResolve(o,o.plaintiff?0:2);
+ for(const o of S.offers.filter(o=>o.exp<=S.day&&o.ty==='rekabet'))rekabetResolve(o,2);
  for(const o of S.offers.filter(o=>o.exp<=S.day))addLog(`📨 "${o.t}" teklifinin süresi doldu.`);S.offers=S.offers.filter(o=>o.exp>S.day);
  if(S.day>=3&&Math.random()<0.3){const tot=NEWS_GEN.reduce((a,g)=>a+g[0],0);let x=Math.random()*tot;for(const [w,g] of NEWS_GEN){x-=w;if(x<=0){const n=g();if(n){if(n.fx&&S.fx.length>=12)break;news(n.t,n.cls,n.fx);}break;}}}
  if(S.day>=20&&S.offers.length<2&&Math.random()<0.035)makeOffer();
@@ -1786,11 +1789,14 @@ function makeOffer(){const live=S.buildings.filter(b=>b.buildLeft===0);
  S.offers.push(o);addLog(`📨 Yeni teklif: ${o.t}`,'warn');if(S.pauseOffers){setSpeed(0);showOffer(o.id);}else{toast(`📨 Yeni teklif: ${o.t} · incelemek için dokun (Gündem'de bekliyor)`);$('#toast').onclick=()=>showOffer(o.id);slowDown('Yeni teklif geldi');}}
 function showOffer(id){const o=S.offers.find(x=>x.id===id);if(!o)return;
  if(o.ty==='yatirimci')o.body=invBody(o);
- const btn=o.ty==='yatirimci'?`<button class="b" onclick="answerOffer(${id},3)">✅ Kabul et (geri alım hakkıyla)</button> <button class="b" onclick="answerOffer(${id},1)">✅ Kabul et (şartsız)</button> <button class="b2" onclick="answerOffer(${id},0)">❌ Reddet</button>`:o.ty==='sendika'?`<button class="b" onclick="answerOffer(${id},1)">✅ Kabul et</button> <button class="b" onclick="answerOffer(${id},2)">🤝 Karşı teklif</button> <button class="b2" onclick="answerOffer(${id},0)">❌ Reddet</button>`:o.ty==='kaza'?`<button class="b" onclick="answerOffer(${id},1)">Tazminatı öde</button> <button class="b2" onclick="answerOffer(${id},2)">Mahkemeye git</button>`
+ const btn=o.ty==='yatirimci'?`<button class="b" onclick="answerOffer(${id},3)">✅ Kabul et (geri alım hakkıyla)</button> <button class="b" onclick="answerOffer(${id},1)">✅ Kabul et (şartsız)</button> <button class="b2" onclick="answerOffer(${id},0)">❌ Reddet</button>`:o.ty==='dava'?(o.plaintiff?`<button class="b" onclick="answerOffer(${id},1)">⚖️ Dava aç</button> <button class="b2" onclick="answerOffer(${id},0)">Vazgeç</button>`:`<button class="b" onclick="answerOffer(${id},1)">🤝 Uzlaş</button> <button class="b2" onclick="answerOffer(${id},2)">⚖️ Mahkemeye git</button>`):o.ty==='rekabet'?`<button class="b" onclick="answerOffer(${id},1)">🤝 Uzlaş</button> <button class="b2" onclick="answerOffer(${id},2)">⚖️ Savunma yap</button>`:o.ty==='sendika'?`<button class="b" onclick="answerOffer(${id},1)">✅ Kabul et</button> <button class="b" onclick="answerOffer(${id},2)">🤝 Karşı teklif</button> <button class="b2" onclick="answerOffer(${id},0)">❌ Reddet</button>`:o.ty==='kaza'?`<button class="b" onclick="answerOffer(${id},1)">Tazminatı öde</button> <button class="b2" onclick="answerOffer(${id},2)">Mahkemeye git</button>`
   :`<button class="b" onclick="answerOffer(${id},1)">✅ Kabul et</button> <button class="b2" onclick="answerOffer(${id},0)">❌ Reddet</button>`;
  modal(`<h2>${o.t}</h2>${o.body}<p class="muted">Bu teklif ${o.exp-S.day} gün geçerli.${S.pauseOffers?' Oyun duraklatıldı.':' Oyun devam ediyor; istersen kapatıp sonra Gündem\'den karar ver.'}</p><p>${btn} <button class="b2" style="float:right" onclick="closeModal()">Sonra karar ver</button></p>`);}
 function answerOffer(id,a){const o=S.offers.find(x=>x.id===id);if(!o)return;S.offers=S.offers.filter(x=>x!==o);closeModal();
  if(o.ty==='sendika'){unionResolve(o,a);render();return;}
+ if(o.ty==='dava'){davaResolve(o,a);render();return;}
+ if(o.ty==='rekabet'){rekabetResolve(o,a);render();return;}
+ if(o.ty==='lisans'&&a===1){lics().push({p:o.p,who:o.who,fee:o.fee,left:24});compBoost(o.p,2);news(`📜 ${o.who} ile ${PRODUCTS[o.p].name} lisans anlaşması: 24 ay boyunca ayda ${tl(o.fee)}.`,'good');render();return;}
  if(a===0){addLog(`📨 Teklif reddedildi: ${o.t}`);render();return;}
  if(o.ty==='ihale'||o.ty==='siparis'){S.contracts.push({p:o.p,qty:o.qty,done:0,price:o.price,left:o.days,exp:o.exp2,who:o.who});news(`✍️ Sözleşme imzalandı: ${o.who} için ${fmt1(o.qty)} ${PRODUCTS[o.p].name} (${o.days} gün).`,'good');}
  if(o.ty==='satin'){const b=B(o.bid);if(!b){toast('Bu tesis artık yok.');}else{S.cash+=o.price;addL('satisTesis',o.price);removeBuilding(b);news(`💼 ${b.name}, ${o.buyer} şirketine ${tl(o.price)} karşılığında satıldı.`,'good');}}
@@ -1873,11 +1879,11 @@ function rivalsDay(){for(const r of S.rivals){r.value*=1+r.g/30+rnd(-0.012,0.012
  if(Math.random()<0.01){const r=S.rivals[Math.floor(Math.random()*S.rivals.length)];const up=Math.random()<0.5;r.value*=up?1.12:0.88;news(`📈 Borsa: ${r.name} hisseleri ${up?'%12 yükseldi (güçlü bilanço açıkladı)':'%12 düştü (kâr uyarısı verdi)'}.`,'warn');}}
 const sharePrice=r=>r.value/r.shares;
 const portfolio=()=>S.rivals.reduce((a,r,i)=>a+(S.hold[i]||0)*sharePrice(r),0);
-function companyValue(){return portfolio()+S.cash+(S.bank&&S.bank.status!=='yok'?S.bank.E:0)+(S.pf&&S.pf.status!=='yok'?S.pf.E:0)-(S.ownLoan||0)+S.buildings.reduce((s,b)=>s+b.invested*0.5+Object.entries(b.inv).reduce((a,[p,I])=>a+I.qty*sellPrice(p,I.q),0),0)-S.loan-instDebt();}
+function companyValue(){return portfolio()+S.cash+(S.bank&&S.bank.status!=='yok'?S.bank.E:0)+(S.pf&&S.pf.status!=='yok'?S.pf.E:0)-(S.ownLoan||0)+S.buildings.reduce((s,b)=>s+b.invested*0.5+Object.entries(b.inv).reduce((a,[p,I])=>a+I.qty*sellPrice(p,I.q),0),0)-S.loan-instDebt()-bondDebt();}
 // ======================= BANKA =======================
 const loanRate=()=>clamp(S.econ.infl+0.006,0.012,0.07), odRate=()=>loanRate()*2;
 const insts=()=>S.inst||(S.inst=[]);const instDebt=()=>insts().reduce((a,x)=>a+x.left,0);
-const loanLimit=()=>Math.max(2e6,(companyValue()+S.loan+instDebt())*0.6)*(S.konk&&S.day<S.konk.until?0.5:1);const loanRoom=()=>Math.max(0,loanLimit()-S.loan-instDebt());
+const loanLimit=()=>Math.max(2e6,(companyValue()+S.loan+instDebt()+bondDebt())*0.6)*(S.konk&&S.day<S.konk.until?0.5:1);const loanRoom=()=>Math.max(0,loanLimit()-S.loan-instDebt());
 const instRate=n=>loanRate()*(n<=12?0.9:n<=24?0.95:n<=36?1:1.05);const annuity=(P,r,n)=>r>0?P*r/(1-Math.pow(1+r,-n)):P/n;
 function takeInst(v,n){v=Math.min(+v||0,loanRoom());n=+n||12;if(v<=0){toast('Kredi limitin doldu.');return;}const r=instRate(n);insts().push({id:S.nextId++,amt:v,left:v,r,n,m:n,pay:annuity(v,r,n),d:S.day});S.cash+=v;addLog(`🏦 ${tl(v)} taksitli kredi çekildi: ${n} ay, aylık taksit ${tl(annuity(v,r,n))} (faiz aylık %${(r*100).toFixed(1)}, sabit).`);render();}
 function closeInst(id){const x=insts().find(i=>i.id===id);if(!x)return;const fee=x.left*0.02,c=x.left+fee;if(S.cash<c){toast('Erken kapatmak için nakit yetmiyor.');return;}S.cash-=c;addL('faiz',fee);S.inst=insts().filter(i=>i!==x);addLog(`🏦 Taksitli kredi erken kapatıldı (${tl(x.left)} + %2 erken kapama ücreti ${tl(fee)}).`,'good');render();}
@@ -2026,6 +2032,111 @@ function riskCard(){const ms=S.buildings.filter(b=>MACH(b)&&b.buildLeft===0),wor
  if(!S.buildings.length)return '';
  return `<div class="card"><h3>🛡️ Sigorta ve risk</h3><p><label><input type="checkbox" ${S.ins?'checked':''} onchange="setIns(this.checked)"> Tüm tesis ve stoklarım sigortalı</label> · aylık prim <b>${tl(insVal()*INS_R)}</b> <span class="muted">(tesis ve stok değerinin binde ${(INS_R*1000).toFixed(1).replace('.',',')}'i). Yangın ve depremde zararın %90'ını öder; tesisin kapalı kaldığı günlerin kaybını ödemez.</span></p>
  ${ms.length?`<p>${worn.length?`<span class="bad">⚙️ ${worn.length} tesisin makineleri eskidi (arıza riski): ${worn.slice(0,4).map(b=>`<a onclick="go('tesis',${b.id})">${esc(b.name)}</a>`).join(', ')}</span>`:'⚙️ Makinelerin iyi durumda.'} · ☀️ GES: ${ges}/${ms.length} tesis${nop?` · 🌿 Arıtması olmayan kirletici tesis: ${nop}${S.envUntil?' <span class="bad">(denetim seferberliği var)</span>':''}`:''}</p>`:''}</div>`;}
+
+// ── 🏛️ Kurumsal: tahvil, temettü politikası, patent ve lisans, geri çağırma, davalar, Rekabet Kurumu, birleşme, bayilik ──
+// tahvil
+const bonds=()=>S.bonds||(S.bonds=[]);const bondDebt=()=>bonds().reduce((a,x)=>a+x.amt,0);
+const bondRate=n=>loanRate()*(n<=12?0.78:n<=24?0.82:0.86);
+const bondMax=()=>Math.max(0,mktValue()*0.3-bondDebt());
+function issueBond(v,n){v=Math.round(+v||0);n=+n||24;if(mktValue()<5e7){toast('Tahvil ihracı için şirketinin piyasa değeri en az 50 milyon ₺ olmalı.');return;}if(v<1e6){toast('En az 1 milyon ₺ ihraç edebilirsin.');return;}if(v>bondMax()){toast(`En fazla ${tl(bondMax())} ihraç edebilirsin.`);return;}
+ const fee=v*0.015,r=bondRate(n);bonds().push({id:S.nextId++,amt:v,r,m:n,n,d:S.day});S.cash+=v-fee;addL('faiz',fee);news(`📜 ${tl(v)} tahvil ihraç ettin: ${n} ay vadeli, aylık kupon %${(r*100).toFixed(2).replace('.',',')} (sabit). İhraç masrafı ${tl(fee)}.`,'good');render();}
+function redeemBond(id){const x=bonds().find(b=>b.id===id);if(!x)return;const c=x.amt*1.02;if(S.cash<c){toast('Nakit yetmiyor.');return;}S.cash-=c;addL('faiz',x.amt*0.02);S.bonds=bonds().filter(b=>b!==x);addLog(`📜 Tahvil erken itfa edildi (${tl(c)}).`,'good');render();}
+function bondsMonth(){for(const x of [...bonds()]){const c=x.amt*x.r;S.cash-=c;addL('faiz',c);if(--x.m<=0){S.cash-=x.amt;S.bonds=bonds().filter(b=>b!==x);news(`📜 Tahvilin vadesi doldu, ${tl(x.amt)} anapara yatırımcılara ödendi.`,'');}}}
+// temettü politikası
+const DIVP=[[0.5,'Düşük (kârı şirkette tut)',0.95],[1,'Normal',1],[2,'Yüksek (ortakları mutlu et)',1.06]];
+const divPol=()=>S.divPol??1;const divValM=()=>(DIVP.find(x=>x[0]===divPol())||DIVP[1])[2];
+function bondsCard(){const L=bonds(),mv=mktValue(),ok=mv>=5e7;
+ return `<div class="card" style="max-width:700px"><h2>📜 Tahvil ihracı</h2>
+ <p>Bankaya gitmeden yatırımcılardan borç alırsın. Faiz bankadan düşüktür ve vade boyunca sabittir. Her ay kupon (faiz) ödersin, anaparayı vade sonunda tek seferde ödersin. İhraç masrafı %1,5.</p>
+ ${ok?`<p>İhraç edebileceğin: <b>${tl(bondMax())}</b> <span class="muted">(piyasa değerinin %30'u, mevcut tahviller düşülür)</span></p>
+ <p><input id="bdT" type="number" min="1000000" step="1000000" value="${Math.round(Math.min(2e7,bondMax())/1e6)*1e6}"> ₺ <select id="bdN">${[12,24,36].map(n=>`<option value="${n}" ${n===24?'selected':''}>${n} ay · aylık %${(bondRate(n)*100).toFixed(2).replace('.',',')}</option>`).join('')}</select> <button class="b" onclick="issueBond($('#bdT').value,$('#bdN').value)">İhraç et</button></p>`:`<p class="muted">Tahvil ihracı için şirketinin piyasa değeri en az 50 milyon ₺ olmalı (şu an ${tl(mv)}).</p>`}
+ ${L.length?`<div class="scroll"><table><tr><th>İhraç</th><th class="n">Tutar</th><th class="n">Kupon (aylık)</th><th class="n">Aylık ödeme</th><th class="n">Kalan ay</th><th></th></tr>${L.map(x=>`<tr><td>${dateStr(x.d)}</td><td class="n">${tl(x.amt)}</td><td class="n">%${(x.r*100).toFixed(2).replace('.',',')}</td><td class="n">${tl(x.amt*x.r)}</td><td class="n">${x.m}</td><td><button class="b2" onclick="redeemBond(${x.id})">Erken öde (+%2)</button></td></tr>`).join('')}</table></div>`:''}
+ ${S.ipo>0?`<h3>💸 Temettü politikası</h3><p>Ortaklarına ve halka (%${fmt(S.ipo*100)}) her ay kârdan pay ödersin. <select onchange="S.divPol=+this.value;render()">${DIVP.map(([v,n,m])=>`<option value="${v}" ${divPol()===v?'selected':''}>${n}${m!==1?` · piyasa değeri ×${String(m).replace('.',',')}`:''}</option>`).join('')}</select></p><p class="muted">Yüksek temettü yatırımcıyı mutlu eder, şirketinin piyasa değeri ve hisse fiyatı yükselir (yatırımcı teklifleri daha yüksek gelir), ama kasadan daha çok para çıkar. Düşük temettü nakdi şirkette tutar, değer biraz düşer.</p>`:''}</div>`;}
+// patent ve lisans
+const PAT_MIN=5;const pats=()=>S.pat||(S.pat={});const lics=()=>S.lic||(S.lic=[]);
+const patCost=p=>Math.round(Math.max(5e5,resCost(p)*0.25)/1000)*1000;
+const licFee=p=>{const P=PRODUCTS[p];return Math.round(Math.max(2e4,refP(p)*P.cap*tech(p)*0.4*S.econ.cpi)/100)*100;};
+function patent(p){const c=patCost(p);if(tech(p)<PAT_MIN){toast(`Patent için en az ${PAT_MIN}. seviye teknoloji gerekir.`);return;}if(S.cash<c){toast('Nakit yetmiyor.');return;}S.cash-=c;addL('arge',c);pats()[p]={d:S.day};news(`📜 ${PRODUCTS[p].name} üretim tekniğin için patent aldın (20 yıl). Artık lisans verebilir, taklitçilere dava açabilirsin.`,'good');render();}
+function compBoost(p,dq,dp){for(const c of ALLC()){const cp=S.comp[c.id]&&S.comp[c.id][p];if(cp){cp.q=clamp(cp.q+dq,15,95);if(dp)cp.price*=dp;}}}
+function patentMonth(){const P=pats();
+ for(const p in P){if(S.day-P[p].d>7200){delete P[p];news(`📜 ${PRODUCTS[p].name} patentinin süresi doldu.`,'');continue;}
+  const n=lics().filter(l=>l.p===p).length;
+  if(n<2&&Math.random()<0.1&&!S.offers.some(o=>o.ty==='lisans'&&o.p===p)){const rv=S.rivals.filter(r=>r.sec===PRODUCTS[p].cat);const who=rv.length?pick(rv).name:pick(S.rivals).name,fee=licFee(p);
+   S.offers.push({id:S.nextOffer++,ty:'lisans',exp:S.day+15,p,who,fee,t:`📜 Lisans teklifi: ${who}`,body:`<p><b>${esc(who)}</b>, patentli ${PRODUCTS[p].name} üretim tekniğini kullanmak istiyor: <b>24 ay boyunca ayda ${tl(fee)}</b> lisans bedeli.</p><p>Kabul edersen düzenli gelir alırsın ama rakibin ürünü kaliteli hale gelir: tüm şehirlerde rakip kalitesi <b>+2</b> artar.</p>`});}}
+ for(const l of [...lics()]){S.cash+=l.fee;addL('hizmet',l.fee);if(--l.left<=0){S.lic=lics().filter(x=>x!==l);news(`📜 ${l.who} ile ${PRODUCTS[l.p].name} lisans anlaşması bitti.`,'');}}
+ // taklit
+ for(const p in S.tech||{}){if(tech(p)<PAT_MIN||PRODUCTS[p].tier!==2||Math.random()>0.03)continue;const who=pick(S.rivals.filter(r=>r.sec===PRODUCTS[p].cat).concat(S.rivals.slice(0,3))).name;
+  if(P[p]){const dmg=licFee(p)*rnd(8,16);S.offers.push({id:S.nextOffer++,ty:'dava',plaintiff:1,exp:S.day+20,p,who,price:dmg,fee:Math.round(dmg*0.12),win:0.65,t:`⚖️ Patent ihlali: ${who}`,body:`<p><b>${esc(who)}</b>, patentli ${PRODUCTS[p].name} tekniğini izinsiz kopyaladı.</p><p>Dava açarsan avukat ve mahkeme masrafı ${tl(Math.round(dmg*0.12))}. Kazanma ihtimalin yüksek (yaklaşık %65): kazanırsan ${tl(dmg)} tazminat alırsın ve taklit ürün toplatılır. Dava açmazsan rakibin kalitesi kalıcı olarak +2 artar.</p>`});}
+  else{compBoost(p,1.5);news(`🕵️ ${who}, ${PRODUCTS[p].name} üretim tekniğini taklit etti; rakip ürünler kaliteni yakaladı. Patent alsaydın dava açabilirdin (Ar-Ge sayfası).`,'warn');}}}
+// davalar (genel)
+function davaResolve(o,a){
+ if(o.plaintiff){if(a===0){compBoost(o.p,2);news(`⚖️ ${o.who} aleyhine dava açmadın; taklit ürün piyasada kaldı.`,'warn');return;}
+  S.cash-=o.fee;addL('isletme',o.fee);if(Math.random()<o.win){S.cash+=o.price;addL('hizmet',o.price);news(`⚖️ Patent davasını kazandın! ${o.who} ${tl(o.price)} tazminat ödedi, taklit ürünler toplatıldı.`,'good',null,true);}
+  else{compBoost(o.p,2);news(`⚖️ Patent davasını kaybettin (${tl(o.fee)} masraf). Mahkeme ihlal olmadığına karar verdi.`,'bad',null,true);}return;}
+ if(a===1){S.cash-=o.price;addL('isletme',o.price);news(`⚖️ ${o.who} ile uzlaştın, ${tl(o.price)} ödedin.`,'');return;}
+ const fee=o.price*0.1;S.cash-=fee;addL('isletme',fee);
+ if(Math.random()<o.win)news(`⚖️ Mahkeme senin lehine karar verdi (${o.who}). Sadece ${tl(fee)} avukat masrafı ödedin.`,'good',null,true);
+ else{const pen=o.price*(o.mult||2.5);S.cash-=pen;addL('isletme',pen);if(o.brand)S.brand=Math.max(0,(S.brand||0)-o.brand);news(`⚖️ Davayı kaybettin (${o.who}): ${tl(pen)} ödedin.`,'bad',null,true);}}
+// ürün geri çağırma
+function recallMonth(){for(const b of S.buildings){if(grp(b)!=='fab'||b.buildLeft>0||!b.product||PRODUCTS[b.product].tier!==2)continue;const I=b.inv[b.product],q=I?I.q:ownQ(b);const pr=0.002+(q<40?(40-q)/20*0.03:0);if(Math.random()>pr)continue;
+  const p=b.product,sold=b.st.lm.satAdet||b.st.lm.uret||0,cost=Math.max(5e4*S.econ.cpi,sold*mkt(p)*0.25);S.cash-=cost;addL('isletme',cost);add(b,'isletme',cost);S.brand=Math.max(0,(S.brand||0)-4);
+  for(const x of S.buildings)if(x.inv[p]&&(isStore(x)||isDepot(x))){const J=x.inv[p];J.qty*=0.5;}
+  news(`🚨 Ürün geri çağırma: ${b.name} üretimi ${PRODUCTS[p].name} partisinde kusur çıktı${q<40?` (kalite düşük: ${fmt(q)})`:''}. Toplatma ve imha masrafı ${tl(cost)}, raf ve depodaki stoğun yarısı imha edildi, marka bilinirliğin düştü.`,'bad',null,true);slowDown('Ürün geri çağırma');
+  if(Math.random()<0.4){const amt=Math.round(cost*rnd(0.6,1.4));S.offers.push({id:S.nextOffer++,ty:'dava',exp:S.day+20,who:'Tüketici dernekleri',price:amt,win:q<40?0.3:0.55,mult:2.5,brand:3,t:'⚖️ Tüketici davası',body:`<p>Geri çağırılan ${PRODUCTS[p].name} yüzünden tüketici dernekleri toplu dava açtı. Uzlaşırsan <b>${tl(amt)}</b> ödersin.</p><p>Mahkemeye gidersen avukat masrafı ${tl(amt*0.1)}; kazanma ihtimalin ${q<40?'düşük':'orta'}. Kaybedersen ${tl(amt*2.5)} öder, marka bilinirliğin de düşer.</p>`});}}}
+// Rekabet Kurumu
+const rks=()=>S.rk||(S.rk=[]);
+function rekabetMonth(){if(rks().some(x=>!x.done))return;let best=null;
+ for(const c in S.mstats||{})for(const p in S.mstats[c]){const m=S.mstats[c][p];if(!m||m.D<=0)continue;const cp=S.comp[c]&&S.comp[c][p];const val=m.sold*(cp?cp.price:mkt(p));if(m.share>0.45&&val>4e4*S.econ.cpi&&(!best||val>best.val))best={c,p,val,sh:m.share};}
+ if(!best||Math.random()>0.12)return;const fine=Math.round(best.val*360*0.04);
+ rks().push({c:best.c,p:best.p,fine,d:S.day,done:0});const nm=`${loc(cityById(best.c).name)} ${PRODUCTS[best.p].name}`;
+ S.offers.push({id:S.nextOffer++,ty:'rekabet',exp:S.day+20,c:best.c,p:best.p,price:fine,t:`🏛️ Rekabet Kurumu soruşturması`,body:`<p>${nm} pazarının <b>%${fmt(best.sh*100)}</b>'${pctSuf(best.sh*100)} sende. Rekabet Kurumu hâkim durumunu kötüye kullanıp kullanmadığını soruşturuyor.</p><p>Olası ceza: <b>${tl(fine)}</b> (bu pazardaki yıllık cironun %4'ü).</p><p>✅ <b>Uzlaşma ve taahhüt:</b> cezanın %40'ını (${tl(fine*0.4)}) ödersin, dosya kapanır.<br>⚖️ <b>Savunma yap:</b> %50 ihtimalle aklanırsın; aklanmazsan cezanın tamamını ödersin.</p>`});
+ news(`🏛️ Rekabet Kurumu, ${nm} pazarındaki payın yüzünden soruşturma açtı.`,'warn',null,true);slowDown('Rekabet Kurumu soruşturması');}
+function rekabetResolve(o,a){for(const x of rks())if(x.c===o.c&&x.p===o.p)x.done=1;
+ if(a===1){const f=o.price*0.4;S.cash-=f;addL('isletme',f);news(`🏛️ Rekabet Kurumu ile uzlaştın, ${tl(f)} ödedin.`,'');return;}
+ if(Math.random()<0.5)news('🏛️ Rekabet Kurumu soruşturmayı kapattı: ihlal bulunmadı.','good',null,true);else{S.cash-=o.price;addL('isletme',o.price);news(`🏛️ Rekabet Kurumu ${tl(o.price)} idari para cezası verdi.`,'bad',null,true);}}
+// birleşme ve devralma
+const acqPrice=(r,i)=>r.value*1.15;
+const acqOK=r=>!r.konk&&(!r.ab||r.tr)&&companyValue()>r.value*1.5;
+function giftBuild(type,city,product){const c=buildCost(type,city)*(couponFor(type,city)?0.5:1);S.cash+=c;const b=build(type,city,product);if(!b){S.cash-=c;return null;}addL('yatirim',-c);b.buildLeft=0;return b;}
+function acqPlan(r){const city=r.tr||r.home,ps=Object.keys(PRODUCTS).filter(p=>PRODUCTS[p].tier===2&&PRODUCTS[p].cat===r.sec),st=Object.entries(BTYPES).filter(([k,T])=>T.group==='mag'&&!T.online&&k!=='avm'&&(T.cats||[]).includes(r.sec)).map(x=>x[0]);
+ const out=[];if(ps.length){const p=ps.sort((a,b)=>refP(b)*PRODUCTS[b].cap-refP(a)*PRODUCTS[a].cap)[0];out.push([PRODUCTS[p].src,city,p]);}
+ if(st.length){out.push([st[0],city,null]);const c2=BIGC.filter(c=>c!==city&&cityById(c))[Math.floor(r.value)%5];if(r.value>6e7)out.push([st[0],c2,null]);}return out;}
+function acquire(i){const r=S.rivals[i];if(!r||!acqOK(r)){toast('Bu şirketi şu an satın alamazsın.');return;}const sh=myShares(i)*sharePrice(r),pr=Math.max(0,acqPrice(r,i)-sh);
+ if(S.cash<pr){toast(`Nakit yetmiyor: ${tl(pr)} gerekli.`);return;}
+ if(!confirm(`${r.name} şirketini ${tl(pr)} karşılığında satın almak istiyor musun?`))return;
+ S.cash-=pr;addL('yatirim',pr);S.hold[i]=0;const plan=acqPlan(r),got=[];let iv=0;for(const [t,c,p] of plan){const b=giftBuild(t,c,p||undefined);if(b){b.name+=' ('+r.name.split(' ')[0]+')';got.push(b);iv+=b.invested;}}
+ const share=pr/(iv||1);for(const b of got)b.invested=b.invested*Math.min(1.3,share);
+ const city=r.tr||r.home;if(S.comp[city])for(const p in S.comp[city])if(PRODUCTS[p].cat===r.sec){const cp=S.comp[city][p];cp.price*=1.05;cp.q=clamp(cp.q-2,15,95);}
+ S.brand=clamp((S.brand||0)+3,0,100);
+ news(`🤝 ${r.name} şirketini ${tl(pr)} karşılığında satın aldın! ${got.length} tesisi artık senin: ${got.map(b=>b.name).join(', ')}. ${loc(cityById(city).name)} rekabet azaldı.`,'good',null,true);
+ const nr=newRival({sec:pick(RSEC),ab:Math.random()<0.3?pick(WCK):null,g:rnd(0.015,0.04)});S.rivals[i]=nr;news(`🚀 Pazara yeni bir şirket girdi: ${nr.name}.`,'');go('tesisler');}
+// bayilik
+const frs=()=>S.fr||(S.fr=[]);
+const frStores=t=>S.buildings.filter(b=>b.type===t&&b.buildLeft===0);
+const frRev=t=>{const L=frStores(t);return L.length?L.reduce((a,b)=>a+(b.st.lm.gelir||0),0)/L.length:0;};
+const frOK=t=>frStores(t).length>=3&&(S.brand||0)>=15;
+const frSetup=()=>Math.round(2e6*S.econ.cpi);
+function giveFr(t,city){if(!frOK(t)){toast('Bayilik için bu türde en az 3 mağaza ve marka bilinirliği 15 gerekir.');return;}if(frs().filter(f=>f.t===t).length>=frStores(t).length*2){toast('Bu tür için en fazla kendi mağaza sayının 2 katı bayi verebilirsin.');return;}
+ if(frs().some(f=>f.t===t&&f.c===city)||S.buildings.some(b=>b.type===t&&b.city===city)){toast('Bu şehirde zaten bu türde mağazan ya da bayin var.');return;}
+ if(!S.frSys){const c=frSetup();if(S.cash<c){toast(`Bayilik sistemi kurulumu için ${tl(c)} gerekli.`);return;}S.cash-=c;addL('isletme',c);S.frSys=1;}
+ const fee=Math.round(buildCost(t,city)*0.3);S.cash+=fee;addL('hizmet',fee);frs().push({t,c:city,d:S.day});news(`🏪 ${loc(cityById(city).name)} ${BTYPES[t].short} bayiliği verdin: ${tl(fee)} giriş bedeli aldın. Bayi her ay cirosundan pay ödeyecek.`,'good');render();}
+function frMonth(){let tot=0;for(const f of [...frs()]){const c=cityById(f.c),r=frRev(f.t)*0.05*clamp((S.brand||0)/40,0.4,1.5)*clamp(c.pop/3,0.3,1.5)*rnd(0.8,1.2);tot+=r;S.brand=clamp((S.brand||0)+0.15,0,100);
+  if(Math.random()<0.012){S.fr=frs().filter(x=>x!==f);S.brand=Math.max(0,(S.brand||0)-3);news(`😬 ${c.name} bayin kötü hizmet yüzünden şikayet aldı ve kapandı; marka bilinirliğin biraz düştü.`,'bad');}}
+ if(tot){S.cash+=tot;addL('hizmet',tot);}}
+function kurMonth(){bondsMonth();patentMonth();recallMonth();rekabetMonth();frMonth();}
+function patentCard(){const P=pats(),el=Object.keys(S.tech||{}).filter(p=>tech(p)>=PAT_MIN);
+ return `<div class="card"><h2>📜 Patent ve lisans</h2><p>Teknoloji seviyesi ${PAT_MIN} ve üstü olan ürünlerin için patent alabilirsin. Patent 20 yıl korur: rakipler lisans için para öder, izinsiz kopyalayana dava açarsın. Patentsiz ileri teknolojiyi rakipler zamanla taklit eder.</p>
+ ${el.length?`<div class="scroll"><table><tr><th>Ürün</th><th class="n">Seviye</th><th>Patent</th><th>Lisanslar</th></tr>${el.map(p=>`<tr><td>${PRODUCTS[p].name}</td><td class="n">${tech(p)}</td><td>${P[p]?`✅ ${dateStr(P[p].d)}'den beri`:`<button class="b2" onclick="patent('${p}')">Patent al (${tl(patCost(p))})</button>`}</td><td>${lics().filter(l=>l.p===p).map(l=>`${esc(l.who)}: ayda ${tl(l.fee)}, ${l.left} ay`).join('<br>')||'—'}</td></tr>`).join('')}</table></div>`:`<p class="muted">Henüz ${PAT_MIN}. seviyeye ulaşmış teknolojin yok.</p>`}</div>`;}
+function kurView(){const my=companyValue();const C=S.rivals.map((r,i)=>({r,i})).filter(({r})=>!r.konk&&(!r.ab||r.tr)).sort((a,b)=>a.r.value-b.r.value).slice(0,12);
+ const st=[...new Set(S.buildings.filter(b=>isStore(b)&&!BTYPES[b.type].online&&!isAbC(b.city)).map(b=>b.type))];
+ return `<div class="card"><h2>🤝 Birleşme ve devralma</h2><p>Kendinden küçük bir rakibi satın alırsın: tesisleri hazır ve çalışır halde senin olur, o şehirde rekabet azalır. Fiyat, rakibin şirket değerinin %15 üstüdür; elindeki hisseleri fiyattan düşülür. Şirket değerin rakibin en az 1,5 katı olmalı.</p>
+ ${C.map(({r,i})=>{const pr=Math.max(0,acqPrice(r,i)-myShares(i)*sharePrice(r)),ok=acqOK(r),pl=acqPlan(r);return `<div style="border-bottom:1px dashed var(--line);padding:6px 0;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><b>${esc(r.name)}</b> · ${RSECN[r.sec]} · ${cityById(r.tr||r.home).name} · değer ${tl(r.value)} · büyüme ${r.g>=0?'+':'−'}%${(Math.abs(r.g)*100).toFixed(1).replace('.',',')}/ay<br><span class="muted">Gelecek tesisler: ${pl.map(([t,c,p])=>`${p?PRODUCTS[p].name+' ':''}${BTYPES[t].short} (${cityById(c).name})`).join(', ')||'—'}</span></div><div>${ok?`<button class="b" onclick="acquire(${i})" ${S.cash<pr?'disabled':''}>Satın al (${tl(pr)})</button>`:`<span class="muted">Şirket değerin yetmiyor (${tl(r.value*1.5)} gerek)</span>`}</div></div>`;}).join('')}
+ <p class="muted">Şirket değerin: ${tl(my)}.</p></div>
+ <div class="card"><h2>🏪 Bayilik (franchise)</h2><p>Bir mağaza türünde en az 3 mağazan ve marka bilinirliğin 15 olunca, mağazan olmayan şehirlerde bayilik verebilirsin. Bayi kendi parasıyla açar: sen giriş bedeli (kurulum maliyetinin %30'u) ve her ay mağazalarının ortalama cirosunun yaklaşık %5'i kadar pay alırsın. Bayiler markanı da büyütür, ama kötü bir bayi markana zarar verebilir.${S.frSys?'':` İlk bayilikte bir kerelik sistem kurulumu: ${tl(frSetup())}.`}</p>
+ ${st.length?st.map(t=>{const ok=frOK(t),own=frStores(t).length,F=frs().filter(f=>f.t===t);const cs=CITIES.filter(c=>!S.buildings.some(b=>b.type===t&&b.city===c.id)&&!F.some(f=>f.c===c.id));
+  return `<p><b>${BTYPES[t].short}</b>: ${own} mağaza, ${F.length} bayi${F.length?` (${F.map(f=>cityById(f.c).name).join(', ')})`:''} · mağaza başı aylık ciro ${tl(frRev(t))}<br>${ok?(cs.length&&F.length<own*2?`<select id="fr_${t}">${cs.map(c=>`<option value="${c.id}">${c.name} (giriş bedeli ${tl(buildCost(t,c.id)*0.3)})</option>`).join('')}</select> <button class="b2" onclick="giveFr('${t}',$('#fr_${t}').value)">Bayilik ver</button>`:'<span class="muted">Bayi sınırına ulaştın.</span>'):`<span class="muted">En az 3 mağaza ve marka bilinirliği 15 gerekir (marka: ${fmt(S.brand||0)}).</span>`}</p>`;}).join(''):'<p class="muted">Önce mağaza aç.</p>'}</div>
+ <div class="card"><h2>⚖️ Hukuk</h2><p>Patent ihlalleri, tüketici davaları ve Rekabet Kurumu soruşturmaları Gündem'de teklif olarak gelir; uzlaşmak ya da mahkemeye gitmek senin kararın. Bir şehirde bir ürün pazarının %45'inden fazlasını tutarsan Rekabet Kurumu soruşturma açabilir. Kalitesi düşük (40 altı) ürün üretirsen geri çağırma riski artar.</p>
+ ${rks().length?`<p>Rekabet soruşturmaları: ${rks().slice(-5).map(x=>`${cityById(x.c).name} ${PRODUCTS[x.p].name} (${dateStr(x.d)}${x.done?', kapandı':', sürüyor'})`).join(' · ')}</p>`:''}</div>`;}
 
 // ── 👔 CEO brifingi ve zaman ayarları ──
 const CEO_N=['Selin Aydın','Murat Kaya','Elif Demir','Kerem Yıldız','Zeynep Arslan','Can Öztürk'];
@@ -2272,7 +2383,7 @@ const partFrac=()=>partners().reduce((a,p)=>a+p.frac,0);
 const pubFrac=()=>Math.max(0,S.ipo-partFrac());
 const bookVal=()=>Math.max(0,companyValue()-portfolio());
 function yearProfit(){const h=S.history.slice(0,12);if(!h.length)return {v:0,n:0};const v=h.reduce((a,x)=>a+(x.net||0),0);return {v,n:h.length,y:v/h.length*12};}
-function mktValue(){const yp=yearProfit();return bookVal()+(yp.n>=3?Math.max(0,yp.y)*PE:0);}
+function mktValue(){const yp=yearProfit();return (bookVal()+(yp.n>=3?Math.max(0,yp.y)*PE:0))*divValM();}
 function valRows(){const yp=yearProfit(),bv=bookVal(),mv=mktValue();
  return `<table><tr><td>Defter değeri (tesisler, stok, nakit − borç)</td><td class="n">${tl(bv)}</td></tr><tr><td>Kâr gücü (yıllık kâr × ${PE})</td><td class="n">${tl(mv-bv)}</td></tr><tr class="tot"><td><b>Şirketinin piyasa değeri</b></td><td class="n"><b>${tl(mv)}</b></td></tr><tr><td>Son ${yp.n||0} ayın net ${yp.v>=0?'kârı':'zararı'}</td><td class="n ${yp.v>=0?'good':'bad'}">${tlc(yp.v)}</td></tr></table>`;}
 function invBody(o){const fr=o.frac||0.05,mv=mktValue(),fair=mv*fr,pr=o.price,pm=fair>0?pr/fair-1:0,yd=bookVal()*fr*DIV*0.5*12,yp=yearProfit();
@@ -2312,7 +2423,7 @@ function trade(i,qty){const r=S.rivals[i],pr=sharePrice(r);qty=Math.round(+qty||
  else{qty=Math.min(-qty,myShares(i));if(qty<=0)return;const v=qty*pr*(1-COMM);S.cash+=v;S.hold[i]=myShares(i)-qty;addLog(`📈 ${r.name}: ${fmt(qty)} hisse satıldı (${tl(v)}).`);}
  render();}
 function monthDividends(){let d=0;S.rivals.forEach((r,i)=>{const h=myShares(i);if(!h)return;const ctrl=h/r.shares>=0.5;d+=h*sharePrice(r)*(ctrl?DIV*2:DIV)*(r.g>0?1:0.3);});
- const myVal=Math.max(0,companyValue()-portfolio());const out=S.ipo*myVal*DIV*0.5;for(const p of partners())p.div+=p.frac*myVal*DIV*0.5;
+ const myVal=Math.max(0,companyValue()-portfolio());const out=S.ipo*myVal*DIV*0.5*divPol();for(const p of partners())p.div+=p.frac*myVal*DIV*0.5*divPol();
  if(d){S.cash+=d;addL('temettu',d);}if(out){S.cash-=out;addL('temettu',-out);}}
 function ipo(frac){frac=clamp(+frac||0,0,0.49-S.ipo);if(frac<=0){toast('En fazla %49 halka arz edebilirsin.');return;}
  const v=Math.max(0,companyValue()-portfolio())*frac*0.9;if(v<=0){toast('Şirket değerin halka arz için yeterli değil.');return;}
