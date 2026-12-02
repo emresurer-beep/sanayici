@@ -570,8 +570,8 @@ const storeCap=(b,p)=>PRODUCTS[p].cap*0.5*b.level*BTYPES[b.type].mult;
 
 // ======================= İSTATİSTİK =======================
 // her tesis ve şirket için: gün (d), bu ay (m), geçen ay (lm), toplam (t)
-const STF=['uret','satAdet','gelir','ic','alim','icAlim','nakliye','isletme','kdv','ko','smm','icFark','capDc','capDp','nakCap','fire','amort','dm'];
-const newSt=()=>({uret:0,satAdet:0,gelir:0,ic:0,alim:0,icAlim:0,nakliye:0,isletme:0,kdv:0,ko:0,smm:0,icFark:0,capDc:0,capDp:0,nakCap:0,fire:0,amort:0,dm:0,acc:1});
+const STF=['uret','satAdet','gelir','ic','alim','icAlim','nakliye','isletme','kdv','ko','smm','icFark','capDc','capDp','nakCap','fire','amort','dm','icK'];
+const newSt=()=>({uret:0,satAdet:0,gelir:0,ic:0,alim:0,icAlim:0,nakliye:0,isletme:0,kdv:0,ko:0,smm:0,icFark:0,capDc:0,capDp:0,nakCap:0,fire:0,amort:0,dm:0,icK:0,acc:1});
 const newStats=()=>({d:newSt(),m:newSt(),lm:newSt(),t:newSt()});
 function add(b,f,v){for(const k of ['d','m','t'])b.st[k][f]=(b.st[k][f]||0)+v;}
 const profit=s=>s.acc?(s.gelir-(s.ko||0)+s.ic-(s.smm||0)-(s.icFark||0)-(s.isletme-(s.capDc||0))-(s.nakliye-(s.nakCap||0))-((s.amort||0)-(s.capDp||0))-(s.fire||0)):s.gelir+s.ic-s.alim-s.icAlim-s.nakliye-s.isletme-(s.kdv||0);
@@ -1199,6 +1199,7 @@ tesis(id){
  ${row('Satılan malın maliyeti',s=>s.acc?(s.smm||0)+(s.icFark||0):s.alim+s.icAlim,1)}${row(MACH(b)?'Maaş, enerji, bakım (ürüne yüklenmeyen)':isDepot(b)?'Maaş, kira, enerji, depolama ücreti':'Maaş, kira, enerji, reklam',s=>s.acc?s.isletme-(s.capDc||0):s.isletme,1)}${row('Satış nakliyesi',s=>s.acc?s.nakliye-(s.nakCap||0):s.nakliye,1)}${row(MACH(b)?'Amortisman (ürüne yüklenmeyen)':'Amortisman',s=>s.acc?(s.amort||0)-(s.capDp||0):0,1)}${row('Bozulan mal (fire)',s=>s.fire||0,1)}
  <tr class="muted"><td>Bilgi: stoğa alınan mal (gider değil)</td>${cols.map(k=>`<td class="n">${tl(b.st[k].alim+b.st[k].icAlim)}</td>`).join('')}</tr>
  <tr class="tot"><td>Kâr / zarar</td>${cols.map(k=>`<td class="n">${tlc(profit(b.st[k]))}</td>`).join('')}</tr>
+ ${cols.some(k=>b.st[k].icK>0.5)?`<tr class="muted"><td>Bilgi: sattığın maldan kendi fabrikanın kazandığı kâr</td>${cols.map(k=>`<td class="n">${tl(b.st[k].icK||0)}</td>`).join('')}</tr><tr><td><b>Zincirin bu satıştan kazancı</b> <span class="muted">(tesis kârı + fabrikanın payı)</span></td>${cols.map(k=>`<td class="n"><b class="${profit(b.st[k])+(b.st[k].icK||0)>=0?'good':'bad'}">${tlc(profit(b.st[k])+(b.st[k].icK||0))}</b></td>`).join('')}</tr>`:''}
  ${!b.product?'':`<tr><td>Birim maliyet</td>${cols.map(k=>{const s=b.st[k];return `<td class="n">${s.uret>0?tl2(s.acc?((s.dm||0)+(s.capDc||0)+(s.capDp||0))/s.uret:(s.alim+s.icAlim+s.nakliye+s.isletme)/s.uret):'—'}</td>`;}).join('')}</tr>`}
  </table></div><p class="muted">Yatırım: ${tl(b.invested)} · Kümülatif kâr: ${tlc(profit(b.st.t))} · Geri dönüş: %${b.invested?fmt(profit(b.st.t)/b.invested*100):0}</p></div>`;
  if(grp(b)==='ham'){
@@ -2470,7 +2471,7 @@ function invCostBy(L,noShip){const o=IZ();for(const b of (L||S.buildings))for(co
  if(!noShip)for(const x of ships()){const v=x.qty*(x.c||0);o[pCls(x.p)]+=v;o.tot+=v;}return o;}
 const pcOf=p=>{const M=S.pcm||(S.pcm={});return M[p]||(M[p]={u:0,dm:0,dl:0,goh:0,am:0,sq:0,sr:0,sc:0});};
 function pcAdd(b,p,n,dm,dc,dp){(S.madeP||(S.madeP={}))[p]=1;const X=pcOf(p),dl=Math.min(dc,bCost(b).per*subEffM(b));X.u+=n;X.dm+=dm;X.dl+=dl;X.goh+=dc-dl;X.am+=dp;accL('capDc',dc);accL('capDp',dp);add(b,'capDc',dc);add(b,'capDp',dp);add(b,'dm',dm);}
-function soldA(b,p,g,net){if(!g||!(g.qty>0))return;const c=g.qty*(g.c||0);add(b,'smm',g.qty*(g.ct??g.c??0));if(net!=null){const X=pcOf(p);X.sq+=g.qty;X.sr+=net;X.sc+=c;}}
+function soldA(b,p,g,net){if(!g||!(g.qty>0))return;const c=g.qty*(g.c||0);add(b,'smm',g.qty*(g.ct??g.c??0));if(g.ct!=null&&g.ct>g.c)add(b,'icK',g.qty*(g.ct-g.c));if(net!=null){const X=pcOf(p);X.sq+=g.qty;X.sr+=net;X.sc+=c;}}
 function bookDisp(b,v){const nbv=Math.max(0,(b.invested||0)-(b.dep||0)),iv=invCostBy([b],true);for(const k of ['T','I','M'])accL('out'+k,iv[k]);accL('tesisK',v-nbv-iv.tot);}
 function accPL(L,dbs,dss){const g=f=>L[f]||0;dbs=dbs||IZ();dss=dss||IZ();
  const yi=g('perakende')+g('toptan')+g('turizm')+g('hizmet')-g('ko'),yd=g('ihracat'),ns=yi+yd;
