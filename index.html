@@ -89,6 +89,8 @@ a{color:var(--acc);cursor:pointer}
 #mapSvg .mc{cursor:pointer}
 #mapSvg .ml{fill:var(--ink);font-weight:600;paint-order:stroke;stroke:var(--panel);stroke-width:3px;stroke-linejoin:round;pointer-events:none}
 #mapSvg .ml2{fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:3px;pointer-events:none}
+.mapmode{position:absolute;left:52px;top:8px;display:flex;background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.mapmode button{border:none;background:none;padding:7px 12px;cursor:pointer;color:var(--ink);font-size:13px}.mapmode button.on{background:var(--acc);color:#fff;font-weight:600}
 .mapctl{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:4px}
 .mapctl button{width:36px;height:36px;padding:0!important;font-size:18px}
 .mapleg{position:absolute;left:8px;bottom:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11.5px;max-width:min(520px,60%);line-height:1.6;opacity:.95}
@@ -123,7 +125,7 @@ nav button .ni{margin-right:5px}nav button .nb{background:var(--warn);color:#fff
  #subnav{position:sticky;top:0;z-index:4;padding:5px 8px}
  main{padding-bottom:calc(70px + env(safe-area-inset-bottom))!important}
  .mapbox{height:calc(100vh - 170px - env(safe-area-inset-bottom))!important}
- .mapctl{left:auto;right:8px}.mapctl button{width:32px;height:32px}
+ .mapctl{left:auto;right:8px}.mapmode{left:8px}.mapctl button{width:32px;height:32px}
  #toast{bottom:calc(76px + env(safe-area-inset-bottom))!important}
 }
 main .card>table,main .card>.log{display:block;overflow-x:auto}
@@ -448,7 +450,7 @@ const hRef=(t,city)=>HOTEL[t].ref*TOUR[city].p*S.econ.cpi;
 const seasF=(city,m)=>{const c=SEASON[TOUR[city].s];const avg=c.reduce((a,x)=>a+x,0)/12;return Math.pow(c[m]/avg,0.5);};
 function tourDemand(city){let m=1;for(const f of S.fx||[])if(f.k==='d'&&(!f.prods&&!f.lux&&f.tier==null)&&(!f.cats||f.cats.includes('turizm'))&&(!f.city||f.city===city))m*=f.m;return m;}
 const foreignF=()=>{const e=S.econ;return clamp(Math.pow(e.kur/(KUR0*e.cpi/e.wcpi),0.4),0.8,1.25);};
-const mktOcc=(city,m=curMonth())=>clamp(SEASON[TOUR[city].s][m]*foreignF()*tourDemand(city),0.03,0.98);
+const mktOcc=(city,m=curMonth())=>clamp(SEASON[TOUR[city].s][m]*foreignF()*tourDemand(city)*worldTour(),0.03,0.98);
 const hPrice=b=>b.price*(b.seasonal!==false?seasF(b.city,curMonth()):1);
 const hcomp=(b)=>S.hcomp[b.city][b.type];
 const hCompPrice=b=>hcomp(b).price*seasF(b.city,curMonth());
@@ -531,6 +533,7 @@ function initEcon(){
  if(!S.trade)S.trade={m:{imp:0,exp:0},lm:{imp:0,exp:0},t:{imp:0,exp:0}};
  if(!S.routes)S.routes={m:{},lm:{}};
  if(S.autoPrice==null)S.autoPrice=true;
+ initWorld();
 }
 function addLog(t,cls=''){S.log.unshift({d:S.day,t,cls});if(S.log.length>200)S.log.length=200;}
 
@@ -558,8 +561,8 @@ const impUnit=(p,city)=>impBase(p)+frU(p,nearPort(city),city);
 const expUnit=(p,q)=>worldTL(p)*EXP_F*(0.7+0.6*q/100);
 function route(a,b,w,c){if(a===b||!(w>0))return;const k=a+'>'+b;const X=S.routes.m[k]||(S.routes.m[k]={w:0,c:0});X.w+=w;X.c+=c;}
 function tradeAdd(k,v){S.trade.m[k]+=v;S.trade.t[k]+=v;}
-function exportGoods(b,p,qty){const g=takeInv(b,p,qty);if(g.qty<=0)return 0;const port=nearPort(b.city);
- const r=g.qty*expUnit(p,g.q),f=g.qty*frU(p,b.city,port),t=r*EXP_SUPPORT;
+function exportGoods(b,p,qty,dk){const g=takeInv(b,p,qty);if(g.qty<=0)return 0;const port=nearPort(b.city);
+ const k=dk||(b.expC&&WC[b.expC]?b.expC:bestExp(p,g.q,b.city));const r=g.qty*expTo(p,g.q,k),f=g.qty*(frU(p,b.city,port)+intlFr(p,k)),t=r*EXP_SUPPORT;S.trade.c.m[k]=(S.trade.c.m[k]||0)+r;S.trade.c.t[k]=(S.trade.c.t[k]||0)+r;
  S.cash+=r+t-f;addL('ihracat',r);addL('tesvik',t);addL('nakliye',f);add(b,'gelir',r+t);add(b,'nakliye',f);add(b,'satAdet',g.qty);addP(p,'s',g.qty);addP(p,'g',r);
  tradeAdd('exp',r);route(b.city,port,g.qty*PRODUCTS[p].w,f);return r;}
 
@@ -670,6 +673,81 @@ function monthEnd(){
  autoSave();
 }
 
+// ======================= DÜNYA =======================
+const WC={
+ de:{n:'Almanya',w:'Germany',f:'🇩🇪',lat:51.2,lon:10.4,km:2200,t:0,tour:0.30,g0:0.012,cur:'Euro',aff:{giyim:1.15,oto:1.15,elektronik:1.08,ev:1.05,gida:1.0,ham:0.95},d:'Avrupa\'nın en büyük pazarı. Gümrük birliği sayesinde sanayi malında gümrük yok.'},
+ gb:{l:1,n:'İngiltere',w:'United Kingdom',f:'🇬🇧',lat:52.5,lon:-1.5,km:2900,t:0,tour:0.15,g0:0.012,cur:'Sterlin',aff:{giyim:1.12,gida:1.05,kuyum:1.1,ev:1.05,ham:0.95},d:'Zengin pazar, Türkiye\'ye çok turist gönderir.'},
+ us:{n:'ABD',w:'United States of America',f:'🇺🇸',lat:39,lon:-98,km:9500,t:0.05,tour:0.04,g0:0.02,cur:'Dolar',aff:{kuyum:1.2,giyim:1.1,ev:1.12,oto:1.05,ham:0.95},d:'Dünyanın en büyük ekonomisi. Fed\'in faiz kararları doları ve kredi faizini etkiler.'},
+ ru:{n:'Rusya',w:'Russia',f:'🇷🇺',lat:55.7,lon:37.6,km:2200,t:0.08,tour:0.30,g0:0.015,cur:'Ruble',aff:{gida:1.2,giyim:1.05,ev:1.05,elektronik:1.0,ham:0.9},d:'Türk gıdası ve meyvesinin büyük alıcısı, en çok turist gönderen ülkelerden.'},
+ cn:{n:'Çin',w:'China',f:'🇨🇳',lat:35,lon:104,km:8000,t:0.10,tour:0.02,g0:0.045,cur:'Yuan',aff:{ham:1.25,kuyum:1.05,gida:0.95,giyim:0.85,elektronik:0.8},d:'Dünyanın fabrikası. Hammadde ve maden fiyatlarını Çin\'in talebi belirler.'},
+ ae:{n:'BAE (Dubai)',w:'United Arab Emirates',f:'🇦🇪',lat:24.4,lon:54.4,km:3000,t:0.05,tour:0.03,g0:0.03,cur:'Dirhem',aff:{kuyum:1.25,gida:1.12,ev:1.15,oto:1.05,ham:1.0},d:'Körfez\'in finans ve ticaret merkezi, düşük vergi. Petrol fiyatı buradan gelen haberlerle oynar.'},
+ iq:{n:'Irak',w:'Iraq',f:'🇮🇶',lat:33.3,lon:44.4,km:1600,t:0.05,tour:0.04,g0:0.03,cur:'Dinar',aff:{gida:1.22,ev:1.2,giyim:1.1,elektronik:1.05,ham:1.05},d:'Türk malının en büyük alıcılarından, yakın ama siyasi riski yüksek.'},
+ az:{n:'Azerbaycan',w:'Azerbaijan',f:'🇦🇿',lat:40.4,lon:49.9,km:1700,t:0.02,tour:0.05,g0:0.03,cur:'Manat',aff:{gida:1.1,ev:1.12,giyim:1.05,oto:1.08,ham:1.0},d:'Yakın ve dost pazar, gümrüğü düşük.'},
+ eg:{l:1,n:'Mısır',w:'Egypt',f:'🇪🇬',lat:30,lon:31.2,km:1300,t:0.05,tour:0.04,g0:0.04,cur:'Pound',aff:{ham:1.12,ev:1.05,gida:1.0,giyim:0.95},d:'Büyük nüfus, ucuz işçilik. Para birimi zaman zaman sert değer kaybeder.'},
+};
+const WCK=Object.keys(WC);
+const wXY=(lat,lon)=>[(lon+180)*2.5,(84-lat)*2.5];
+function initWorld(){const W=S.wd||(S.wd={});W.c=W.c||{};for(const k of WCK){const C=WC[k];W.c[k]=W.c[k]||{g:C.g0,dem:1,fx:1};}if(W.fed==null){W.fed=0.045;W.oil=1;W.kp=0;}if(!S.trade.c)S.trade.c={m:{},lm:{},t:{}};}
+const affOf=(k,p)=>{const P=PRODUCTS[p],a=WC[k].aff;return P.tier<2?(a.ham??1):(a[P.cat]??1);};
+const intlFr=(p,k)=>PRODUCTS[p].w*WC[k].km*TRANSPORT*0.12*fuelIdx();
+function expTo(p,q,k){const W=S.wd.c[k];return expUnit(p,q)*affOf(k,p)*W.dem*Math.sqrt(W.fx)*0.93/(1+WC[k].t);}
+const expNet=(p,q,k,city)=>expTo(p,q,k)*(1+EXP_SUPPORT)-intlFr(p,k)-(city?frU(p,city,nearPort(city)):0);
+function bestExp(p,q,city){let bk=WCK[0],bv=-1e18;for(const k of WCK){const v=expNet(p,q,k,city);if(v>bv){bv=v;bk=k;}}return bk;}
+const worldTour=()=>{let s=0,t=0;for(const k of WCK){const C=WC[k],W=S.wd.c[k];s+=C.tour*W.dem*Math.sqrt(W.fx);t+=C.tour;}return clamp(s/t,0.7,1.3);};
+const MADEN=Object.keys(PRODUCTS).filter(p=>['maden','kuyu'].includes(PRODUCTS[p].src));
+const WEV=[
+ {w:3,f:()=>{const W=S.wd;W.fed+=0.0025;W.kp+=0.02;news(`🇺🇸 Fed faizi artırdı (%${(W.fed*100).toFixed(2)}). Dolar dünyada güçleniyor: önümüzdeki ay kur yükselebilir, kredi pahalanabilir.`,'warn');}},
+ {w:2,f:()=>{const W=S.wd;if(W.fed<0.01)return;W.fed-=0.0025;W.kp-=0.012;news(`🇺🇸 Fed faiz indirdi (%${(W.fed*100).toFixed(2)}). Gelişmekte olan ülkelere para akıyor, kur sakinleşebilir.`,'good');}},
+ {w:2,f:()=>{const c=S.wd.c;c.de.dem*=0.88;c.gb.dem*=0.93;news('🇩🇪 Almanya durgunluğa girdi. Avrupa\'ya ihracat ve Avrupalı turist azalacak.','bad');}},
+ {w:2,f:()=>{const c=S.wd.c;c.de.dem*=1.1;c.gb.dem*=1.05;news('🇪🇺 Avrupa ekonomisi canlanıyor. Avrupa\'ya ihracat ve turizm için iyi haber.','good');}},
+ {w:2,f:()=>{S.wd.c.cn.dem*=1.12;news('🇨🇳 Çin ekonomisi hızlandı: maden ve hammadde talebi arttı.','good',[{k:'w',prods:MADEN,m:1.15,days:60}]);}},
+ {w:2,f:()=>{S.wd.c.cn.dem*=0.88;news('🇨🇳 Çin yavaşlıyor: maden fiyatları düştü.','bad',[{k:'w',prods:MADEN,m:0.88,days:60}]);}},
+ {w:2,f:()=>{S.wd.oil*=1.3;news('🛢️ Körfez\'de gerginlik! Petrol fiyatı fırladı. Enerji, akaryakıt ve navlun pahalandı.','bad',[{k:'w',prods:['petrol'],m:1.3,days:60},{k:'p',prods:['petrol','plastik'],m:1.2,days:60},{k:'e',m:1.1,days:60},{k:'f',m:1.08,days:45}],true);}},
+ {w:2,f:()=>{S.wd.oil*=0.85;news('🛢️ OPEC üretimi artırdı: petrol ucuzladı, enerji giderleri düşüyor.','good',[{k:'w',prods:['petrol'],m:0.82,days:60},{k:'p',prods:['petrol'],m:0.88,days:60},{k:'e',m:0.95,days:60}]);}},
+ {w:2,f:()=>{S.wd.c.ru.dem*=1.12;news('🇷🇺 Rusya\'da ekonomi iyi gidiyor: Rus turist ve Rus alıcılar artıyor.','good');}},
+ {w:2,f:()=>{S.wd.c.iq.dem*=0.8;news('🇮🇶 Irak\'ta siyasi kriz: sınır ticareti yavaşladı, Irak\'a ihracat düştü.','bad');}},
+ {w:1,f:()=>{S.wd.c.iq.dem*=1.12;news('🇮🇶 Irak\'ta yeniden yapılanma ihaleleri: Türk mallarına talep arttı.','good');}},
+ {w:2,f:()=>news('🌍 Küresel tedarik zinciri krizi: konteyner fiyatları uçtu, ithalat pahalandı.','bad',[{k:'g',m:1.12,days:60},{k:'f',m:1.06,days:45}])},
+ {w:2,f:()=>news('🌾 Dünyada kuraklık: tahıl fiyatları yükseldi. İhracatçı çiftçiye fırsat.','warn',[{k:'w',prods:['bugday','arpa','misir'],m:1.25,days:75},{k:'p',prods:['bugday','arpa','misir','un'],m:1.12,days:60}])},
+ {w:1,f:()=>{S.wd.c.ae.dem*=1.12;news('🇦🇪 Körfez sermayesi alışverişte: Dubai\'de lüks ve gıda talebi arttı.','good');}},
+ {w:1,f:()=>{S.wd.c.eg.fx*=0.8;news('🇪🇬 Mısır parası sert değer kaybetti: Mısır\'a ihracat zorlaştı, Mısır malları ucuzladı.','warn');}},
+ {w:1,f:()=>{S.wd.c.az.dem*=1.1;news('🇦🇿 Azerbaycan ile yeni ticaret anlaşması: Azerbaycan\'a satış kolaylaştı.','good');}},
+];
+function worldMonth(){initWorld();const W=S.wd;
+ for(const k of WCK){const C=WC[k],X=W.c[k];X.g=clamp(X.g+rnd(-0.004,0.004)+(C.g0-X.g)*0.15,-0.04,0.09);X.dem=clamp(X.dem+(X.g-C.g0)*1.2+rnd(-0.012,0.012)+(1-X.dem)*0.08,0.7,1.35);X.fx=clamp(X.fx*(1+rnd(-0.02,0.02))+(1-X.fx)*0.08,0.6,1.4);}
+ W.oil=clamp(W.oil*(1+rnd(-0.04,0.04))+(1-W.oil)*0.1,0.6,1.8);
+ if(Math.random()<0.4){const tot=WEV.reduce((a,e)=>a+e.w,0);let x=Math.random()*tot;for(const e of WEV){x-=e.w;if(x<=0){e.f();break;}}}
+ S.trade.c.lm=S.trade.c.m;S.trade.c.m={};}
+// dünya haritası
+function mapBaseW(){if(mapBaseW.s)return mapBaseW.s;const rev={};for(const k of WCK)rev[WC[k].w]=k;
+ mapBaseW.s=WMAP.map(x=>{const k=x.n==='Turkey'?'tr':rev[x.n];return `<path d="${x.d}" class="${k?'pv pc':'pv'}" ${k?`data-w="${k}"`:''}><title>${esc(k&&k!=='tr'?WC[k].n:x.n==='Turkey'?'Türkiye':x.n)}</title></path>`;}).join('');return mapBaseW.s;}
+const WVB={x:0,y:0,w:900,h:355};
+const demCol=d=>d>1.06?'#16a34a':d<0.94?'#dc2626':'#d97706';
+function mapColorsW(){const svg=$('#mapSvg');for(const p of svg.querySelectorAll('path.pc')){const k=p.dataset.w;if(k==='tr'){p.style.fill=ME_COL;p.style.fillOpacity=0.7;continue;}const X=S.wd.c[k];p.style.fill=demCol(X.dem);p.style.fillOpacity=0.35+Math.min(0.35,Math.abs(X.dem-1)*2);}}
+function mapOverlayW(){const g=$('#mOver');const u=mapU();let h='';const em=S.trade.c.m||{};
+ {const [x,y]=wXY(39,35);h+=`<g class="mc" data-w="tr"><circle cx="${x}" cy="${y}" r="${5*u}" fill="${ME_COL}" stroke="#fff" stroke-width="${1.5*u}"/></g>`;}
+ for(const k of WCK){const C=WC[k],X=S.wd.c[k],[x,y]=wXY(C.lat,C.lon);
+  h+=`<g class="mc" data-w="${k}">${MV.sel===k?`<circle cx="${x}" cy="${y}" r="${11*u}" fill="none" stroke="var(--ink)" stroke-width="${2*u}" stroke-dasharray="${3*u} ${2*u}"/>`:''}<circle cx="${x}" cy="${y}" r="${6*u}" fill="var(--panel)" stroke="${demCol(X.dem)}" stroke-width="${2.5*u}"/>
+  <text x="${x+(C.l?-9:9)*u}" y="${y+4*u}" text-anchor="${C.l?'end':'start'}" font-size="${11.5*u}" class="ml">${C.f} ${esc(C.n)} ${X.dem>=1.02?'▲':X.dem<=0.98?'▼':''}</text>${em[k]?`<text x="${x+(C.l?-9:9)*u}" y="${y+17*u}" text-anchor="${C.l?'end':'start'}" font-size="${10.5*u}" class="ml2">🚢 ${tl(em[k])}</text>`:''}</g>`;}
+ g.innerHTML=h;const st=$('#mapStat');if(st)st.innerHTML=`🌍 Dünya: Fed faizi %${(S.wd.fed*100).toFixed(2)} · Petrol ${S.wd.oil>=1?'+':'−'}%${fmt(Math.abs(S.wd.oil-1)*100)} · Turist talebi ×${worldTour().toFixed(2)}`;}
+function mapPanelW(){const el=$('#mapPanel');const k=MV.sel;
+ if(!k||!WC[k]){if(k==='tr'){el.classList.add('open');el.innerHTML=`<div class="mph"><b>🇹🇷 Türkiye</b><button class="b2" onclick="mapSel(null)">✕</button></div><p>Dolar ${S.econ.kur.toFixed(2)} ₺ · aylık enflasyon %${(S.econ.infl*100).toFixed(1)} · kredi faizi aylık %${(loanRate()*100).toFixed(1)}</p><p>Bu ay ihracat ${tl(S.trade.m.exp)}, ithalat ${tl(S.trade.m.imp)}.</p><button class="b" onclick="mapMode('tr')">🗺️ Türkiye haritasına geç</button>`;return;}
+  el.classList.remove('open');el.innerHTML=`<div class="muted" style="font-size:13px">👆 Bir ülkeye dokun: büyümesini, talebini, oraya ihraç fiyatlarını gör. Yeşil ülkede talep güçlü, kırmızıda zayıf.</div>`;return;}
+ el.classList.add('open');const C=WC[k],X=S.wd.c[k];
+ const mine=[...new Set(S.buildings.flatMap(b=>Object.keys(b.inv).filter(p=>b.inv[p].qty>=1)))];
+ const ps=(mine.length?mine:Object.keys(PRODUCTS).filter(p=>PRODUCTS[p].tier===2)).map(p=>[p,expNet(p,60,k,'ist'),sellPrice(p,60)]).sort((a,b)=>b[1]/b[2]-a[1]/a[2]).slice(0,7);
+ const likes=Object.entries(C.aff).filter(([c,v])=>v>1.04).sort((a,b)=>b[1]-a[1]).map(([c])=>c==='ham'?'hammadde':CATS[c]);
+ el.innerHTML=`<div class="mph"><b style="font-size:16px">${C.f} ${esc(C.n)}</b><button class="b2" onclick="mapSel(null)">✕</button></div>
+ <div style="font-size:13px">${C.d}</div>
+ <div class="mrow">📈 Büyüme <b>%${(X.g*100).toFixed(1)}/yıl</b></div><div class="mrow">🛒 Talep ${Math.abs(X.dem-1)<0.01?'<b>normal</b>':`<b class="${X.dem>=1?'good':'bad'}">${X.dem>=1?'+':'−'}%${fmt(Math.abs(X.dem-1)*100)}</b> <span class="muted">normale göre</span>`}</div>
+ <div class="mrow">💱 ${C.cur} <b>${Math.abs(X.fx-1)<0.01?'normal':`${X.fx>=1?'güçlü':'zayıf'} (${X.fx>=1?'+':'−'}%${fmt(Math.abs(X.fx-1)*100)})`}</b></div><div class="mrow">🛃 Gümrük %${fmt(C.t*100)} · 🚢 ${fmt(C.km)} km · ✈️ turist payı %${fmt(C.tour*100)}</div>
+ ${likes.length?`<div class="mrow">❤️ Türkiye'den sever: ${likes.join(', ')}</div>`:''}
+ <div class="mrow">Bu ay buraya ihracatın: <b>${tl((S.trade.c.m||{})[k]||0)}</b> · geçen ay ${tl((S.trade.c.lm||{})[k]||0)}</div>
+ <h4>${mine.length?'Stoğundaki mallar':'Tüketim malları'}: buraya ihraç fiyatı (İstanbul'dan, net)</h4>
+ ${ps.map(([p,e,w])=>`<div class="mrow">${PRODUCTS[p].name} <span><b class="${e>w?'good':'bad'}">${tl2(e)}</b> <span class="muted">yurt içi ${tl2(w)}</span></span></div>`).join('')}
+ <p class="muted" style="font-size:12px">Net fiyat; gümrük, deniz navlunu ve %${EXP_SUPPORT*100} ihracat desteği dahil, limana yurt içi nakliye dahil. İhracatı tesisinde ya da depoda "🚢 İhracat" seçerek yaparsın, oyun en iyi fiyatı veren ülkeyi seçer ya da sen seçersin.</p>`;}
+function mapMode(m){MV.mode=m;MV.sel=null;MV.vb=null;render();}
+
 // ======================= HARİTA =======================
 const TRK=60,TRC=Math.cos(39*Math.PI/180);
 const trXY=c=>[(c.lon-25.6)*TRC*TRK,(42.3-c.lat)*TRK];
@@ -688,7 +766,7 @@ function mapBase(){if(mapBase.s)return mapBase.s;
  mapBase.s=TRMAP.map(x=>{const c=provCity(x.n);return `<path d="${x.d}" class="${c?'pv pc':'pv'}" ${c?`data-c="${c}"`:`data-p="${esc(x.n)}"`}><title>${esc(c?cityById(c).name:x.n)}</title></path>`;}).join('');return mapBase.s;}
 const TRVB={x:-10,y:-15,w:930,h:430};
 function mapU(){const s=$('#mapSvg');return s&&s.clientWidth?MV.vb.w/s.clientWidth:1;}
-function mapOverlay(){const g=$('#mOver');if(!g)return;const u=mapU(),sel=MV.sel;let h='';let lead=0;
+function mapOverlay(){const g=$('#mOver');if(!g)return;if(MV.mode==='w')return mapOverlayW();const u=mapU(),sel=MV.sel;let h='';let lead=0;
  for(const c of CITIES){const [x,y]=trXY(c),inf=cityInfl(c.id),col=leadCol(inf.lead);if(inf.lead<0)lead++;
   const bs=S.buildings.filter(b=>b.city===c.id),cnt={};for(const b of bs)cnt[grp(b)]=(cnt[grp(b)]||0)+1;
   const warn=bs.some(b=>b.buildLeft===0&&b.warn),bld=bs.some(b=>b.buildLeft>0);
@@ -698,11 +776,12 @@ function mapOverlay(){const g=$('#mOver');if(!g)return;const u=mapU(),sel=MV.sel
    ${showL?`<text x="${x+r+3*u}" y="${y+4*u}" font-size="${11.5*u}" class="ml">${esc(c.name.split(' ')[0])}${warn?' ⚠️':''}${bld?' 🔨':''}</text>`:''}
    ${bs.length?`<text x="${x+r+3*u}" y="${y+17*u}" font-size="${11*u}" class="ml2">${Object.entries(cnt).map(([k,n])=>GICON[k]+(n>1?n:'')).join(' ')}</text>`:''}</g>`;}
  g.innerHTML=h;const st=$('#mapStat');if(st)st.innerHTML=`Pazar lideri olduğun şehir: <b>${lead}</b> / ${CITIES.length}`;}
-function mapColors(){const svg=$('#mapSvg');if(!svg)return;for(const p of svg.querySelectorAll('path.pc')){const inf=cityInfl(p.dataset.c);p.style.fill=leadCol(inf.lead);p.style.fillOpacity=inf.lead<0?0.55:0.22+Math.min(0.2,inf.rv[inf.lead]/(inf.tot||1)*0.25);}}
+function mapColors(){const svg=$('#mapSvg');if(!svg)return;if(MV.mode==='w')return mapColorsW();for(const p of svg.querySelectorAll('path.pc')){const inf=cityInfl(p.dataset.c);p.style.fill=leadCol(inf.lead);p.style.fillOpacity=inf.lead<0?0.55:0.22+Math.min(0.2,inf.rv[inf.lead]/(inf.tot||1)*0.25);}}
 function mapApplyVB(){const s=$('#mapSvg');if(!s)return;const v=MV.vb;s.setAttribute('viewBox',`${v.x} ${v.y} ${v.w} ${v.h}`);}
-function mapClamp(){const v=MV.vb,B=TRVB,ar=v.h/v.w;v.w=clamp(v.w,B.w/8,B.w*1.3);v.h=v.w*ar;v.x=clamp(v.x,B.x-v.w*0.5,B.x+B.w-v.w*0.5);v.y=clamp(v.y,B.y-v.h*0.5,B.y+B.h-v.h*0.5);}
-function mapFit(){const s=$('#mapSvg');if(!s)return;const W=s.clientWidth||900,H=s.clientHeight||430,B=TRVB;let w=B.w,h=B.w*H/W;if(h<B.h){h=B.h;w=h*W/H;}
- if(W<H){w=B.w*0.55;h=w*H/W;MV.vb={x:30,y:B.y-h*0.08,w,h};}else MV.vb={x:B.x+(B.w-w)/2,y:B.y+(B.h-h)/2,w,h};mapApplyVB();}
+function mapClamp(){const v=MV.vb,B=MV.mode==='w'?WVB:TRVB,ar=v.h/v.w;v.w=clamp(v.w,B.w/8,B.w*1.3);v.h=v.w*ar;v.x=clamp(v.x,B.x-v.w*0.5,B.x+B.w-v.w*0.5);v.y=clamp(v.y,B.y-v.h*0.5,B.y+B.h-v.h*0.5);}
+function mapFit(){const s=$('#mapSvg');if(!s)return;const W=s.clientWidth||900,H=s.clientHeight||430,B=MV.mode==='w'?WVB:TRVB;let w=B.w,h=B.w*H/W;if(h<B.h){h=B.h;w=h*W/H;}
+ if(MV.mode==='w'){w=W<H?B.w*0.45:B.w*0.62;h=w*H/W;MV.vb={x:537-w*0.52,y:Math.max(-20,112-h*(W<H?0.32:0.45)),w,h};}
+ else if(W<H){w=B.w*0.55;h=w*H/W;MV.vb={x:30,y:B.y-h*0.08,w,h};}else MV.vb={x:B.x+(B.w-w)/2,y:B.y+(B.h-h)/2,w,h};mapApplyVB();}
 function mapZoom(f,px,py){const s=$('#mapSvg');const v=MV.vb;if(px==null){px=s.clientWidth/2;py=s.clientHeight/2;}const mx=v.x+px/s.clientWidth*v.w,my=v.y+py/s.clientHeight*v.h;
  v.w*=f;v.h*=f;v.x=mx-px/s.clientWidth*v.w;v.y=my-py/s.clientHeight*v.h;mapClamp();mapApplyVB();mapReOver();}
 let mapRaf=0;function mapReOver(){if(mapRaf)return;mapRaf=requestAnimationFrame(()=>{mapRaf=0;mapOverlay();});}
@@ -716,13 +795,13 @@ function mapAfter(){const s=$('#mapSvg');if(!s)return;
   else if(P.size===2&&pinch){P.set(e.pointerId,{x:e.clientX,y:e.clientY});const [a,b]=[...P.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(d>0){mapZoom(pinch.d/d,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);pinch.d=d;}moved=99;return;}
   P.set(e.pointerId,{x:e.clientX,y:e.clientY});});
  const up=e=>{if(!P.has(e.pointerId))return;P.delete(e.pointerId);if(P.size<2)pinch=null;
-  if(P.size===0&&moved<8&&e.type==='pointerup'){const el=document.elementFromPoint(e.clientX,e.clientY);const t=el&&el.closest('[data-c],[data-p]');
-   if(t){MV.sel=t.dataset.c||('p:'+t.dataset.p);}else MV.sel=null;mapOverlay();mapPanel();}};
+  if(P.size===0&&moved<8&&e.type==='pointerup'){const el=document.elementFromPoint(e.clientX,e.clientY);const t=el&&el.closest('[data-c],[data-p],[data-w]');
+   if(t){MV.sel=t.dataset.w||t.dataset.c||('p:'+t.dataset.p);}else MV.sel=null;mapOverlay();mapPanel();}};
  s.addEventListener('pointerup',up);s.addEventListener('pointercancel',up);
  s.addEventListener('wheel',e=>{e.preventDefault();const r=s.getBoundingClientRect();mapZoom(e.deltaY>0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top);},{passive:false});}
 function mapUpdate(){mapColors();mapOverlay();if(MV.sel&&!String(MV.sel).startsWith('p:'))mapPanel();}
 function mapSel(id){MV.sel=id;mapOverlay();mapPanel();}
-function mapPanel(){const el=$('#mapPanel');if(!el)return;const sel=MV.sel;
+function mapPanel(){const el=$('#mapPanel');if(!el)return;if(MV.mode==='w')return mapPanelW();const sel=MV.sel;
  if(!sel){el.innerHTML=`<div class="muted" style="font-size:13px">👆 Bir şehre dokun: o şehrin pazarını, tesislerini ve kimin hakim olduğunu gör. Parmakla kaydır, iki parmakla ya da tekerlekle yakınlaştır.</div>`;el.classList.remove('open');return;}
  el.classList.add('open');
  if(String(sel).startsWith('p:')){const n=sel.slice(2),pp=TRMAP.find(x=>x.n===n);let near=null;
@@ -871,9 +950,10 @@ function periodSeg(){return `<span class="seg">${Object.entries(PERIODS).map(([k
 function bDesc(b){return b.product?PRODUCTS[b.product].name:BTYPES[b.type].short;}
 
 const VIEWS={
-harita(){return `<div class="mapbox"><svg id="mapSvg" viewBox="0 0 900 400" preserveAspectRatio="xMidYMid meet"><rect x="-2000" y="-2000" width="5000" height="5000" class="sea"/><g id="mBase">${mapBase()}</g><g id="mOver"></g></svg>
+harita(){return `<div class="mapbox"><svg id="mapSvg" viewBox="0 0 900 400" preserveAspectRatio="xMidYMid meet"><rect x="-2000" y="-2000" width="5000" height="5000" class="sea"/><g id="mBase">${MV.mode==='w'?mapBaseW():mapBase()}</g><g id="mOver"></g></svg>
+ <div class="mapmode"><button class="${MV.mode!=='w'?'on':''}" onclick="mapMode('tr')">🇹🇷 Türkiye</button><button class="${MV.mode==='w'?'on':''}" onclick="mapMode('w')">🌍 Dünya</button></div>
  <div class="mapctl"><button class="b2" onclick="mapZoom(1/1.4)">＋</button><button class="b2" onclick="mapZoom(1.4)">－</button><button class="b2" onclick="mapFit();mapReOver()">⟲</button></div>
- <div class="mapleg"><span id="mapStat"></span><br><span class="dot" style="background:${ME_COL}"></span>Sen ${S.rivals.map((r,i)=>`<span class="dot" style="background:${RIVAL_COL[i%8]}"></span>${esc(r.name)}`).join(' ')}</div>
+ <div class="mapleg"><span id="mapStat"></span><br>${MV.mode==='w'?'<span class="dot" style="background:#16a34a"></span>Talep güçlü <span class="dot" style="background:#d97706"></span>Normal <span class="dot" style="background:#dc2626"></span>Zayıf':`<span class="dot" style="background:${ME_COL}"></span>Sen ${S.rivals.map((r,i)=>`<span class="dot" style="background:${RIVAL_COL[i%8]}"></span>${esc(r.name)}`).join(' ')}`}</div>
  <div id="mapPanel" class="mappanel"></div></div><div class="muted" style="font-size:11px;margin-top:4px">Harita verisi: © OpenStreetMap katkıcıları (ODbL), Natural Earth.</div>`;},
 ozet(){
  const L=S.ledger,gelir=L.perakende+L.toptan+L.turizm+L.ihracat+L.tesvik,gider=L.alim+L.nakliye+L.isletme+(L.faiz||0)+L.kdv+L.kv;const last=S.history[0];
@@ -964,7 +1044,8 @@ tesis(id){
   h+=`<div class="card"><h3>🚚 Tır filosu</h3><p>Bu lojistik merkezi, <b>${LOG_R} km</b> çevresinden çıkan ya da oraya giden tüm taşımalarında nakliyeyi <b>%${fmt((0.25+0.05*b.level)*100)}</b> ucuzlatır (seviye arttıkça indirim büyür, en fazla %50).</p><p>Kapsadığı şehirler: ${cov.join(', ')}</p><p class="muted">Ayrıntılar 🚚 Lojistik sekmesinde.</p></div>`;}
  else if(!isStore(b)){
   h+=`<h3>Fazla stoğu sat</h3><p><label style="display:inline"><input type="checkbox" ${b.wholesale?'checked':''} onchange="setWh(${b.id},this.checked)"> Açık</label>
-  &nbsp; Nereye: <select onchange="B(${b.id}).sellTo=this.value;render()"><option value="toptan" ${b.sellTo!=='ihracat'?'selected':''}>Yurt içi toptan pazar (${tl2(sellPrice(b.product,(b.inv[b.product]||{q:50}).q))}/birim)</option><option value="ihracat" ${b.sellTo==='ihracat'?'selected':''}>🚢 İhracat (${tl2(expUnit(b.product,(b.inv[b.product]||{q:50}).q)*(1+EXP_SUPPORT)-frU(b.product,b.city,nearPort(b.city)))}/birim, destek ve limana nakliye dahil)</option></select>
+  &nbsp; Nereye: <select onchange="B(${b.id}).sellTo=this.value;render()"><option value="toptan" ${b.sellTo!=='ihracat'?'selected':''}>Yurt içi toptan pazar (${tl2(sellPrice(b.product,(b.inv[b.product]||{q:50}).q))}/birim)</option><option value="ihracat" ${b.sellTo==='ihracat'?'selected':''}>🚢 İhracat (${(()=>{const q=(b.inv[b.product]||{q:50}).q,k=b.expC&&WC[b.expC]?b.expC:bestExp(b.product,q,b.city);return WC[k].f+' '+WC[k].n+' '+tl2(expNet(b.product,q,k,b.city));})()}/birim, net)</option></select>
+  ${b.sellTo==='ihracat'?` Ülke: <select onchange="B(${b.id}).expC=this.value||null;render()"><option value="">Otomatik: en iyi fiyat</option>${WCK.map(k=>`<option value="${k}" ${b.expC===k?'selected':''}>${WC[k].f} ${WC[k].n}: ${tl2(expNet(b.product,(b.inv[b.product]||{q:50}).q,k,b.city))}</option>`).join('')}</select>`:''}
   &nbsp; Elde tutulacak stok: <input type="number" min="0" max="60" value="${b.keepDays}" onchange="setKeep(${b.id},this.value)"> günlük üretim
   <br><span class="muted">Açıkken bu miktarın üstündeki ${P.name} otomatik olarak satılır. İhracatta mal en yakın limana (${cityById(nearPort(b.city)).name}) gönderilir, fiyat dolar kuruna bağlıdır, KDV yoktur ve devlet %${EXP_SUPPORT*100} ihracat desteği öder. Bu tesisten mal çeken kendi fabrikan veya mağazan varsa elde yeterli stok bırak.</span></p>
   <h3>Stok</h3><p>${invList(b)}</p></div>`;
@@ -1169,9 +1250,9 @@ ekonomi(){const e=S.econ,T=S.tax;const yr=(Math.pow(1+e.infl,12)-1)*100;const es
  <p class="muted">Doğu ve iç bölgelerde nüfus az ama vergi ve personel gideri çok düşük. Fabrikanı orada kurup malını büyük şehirlere göndermek kârlı olabilir.</p></div>`;
 },
 dis(){const city=resCity!=='all'?resCity:'ist',port=nearPort(city);const Tr=S.trade;
- const rows=Object.entries(PRODUCTS).map(([p,P])=>{const imp=impUnit(p,city),dom=buyPrice(p),ex=expUnit(p,60)*(1+EXP_SUPPORT)-frU(p,city,port),wh=sellPrice(p,60);
+ const rows=Object.entries(PRODUCTS).map(([p,P])=>{const imp=impUnit(p,city),dom=buyPrice(p),bk=bestExp(p,60,city),ex=expNet(p,60,bk,city),wh=sellPrice(p,60);
   return `<tr><td>${P.name}</td><td>${['Hammadde','Ara mamul','Tüketim malı'][P.tier]}</td><td class="n">$${S.world[p].toLocaleString('tr-TR',{maximumFractionDigits:2})}</td><td class="n">%${duty(p)*100}</td>
-  <td class="n ${imp<dom?'good':''}">${tl2(imp)}</td><td class="n">${tl2(dom)}</td><td class="n ${ex>wh?'good':''}">${tl2(ex)}</td><td class="n">${tl2(wh)}</td></tr>`;}).join('');
+  <td class="n ${imp<dom?'good':''}">${tl2(imp)}</td><td class="n">${tl2(dom)}</td><td class="n ${ex>wh?'good':''}">${tl2(ex)} <span class="muted">${WC[bk].f}</span></td><td class="n">${tl2(wh)}</td></tr>`;}).join('');
  return `<div class="card"><h2>🚢 Dış ticaret</h2>
  <p>Dolar: <b>${S.econ.kur.toFixed(2)} ₺</b> · Bu ay ithalat: <b>${tl(Tr.m.imp)}</b>, ihracat: <b>${tl(Tr.m.exp)}</b> · Geçen ay ithalat ${tl(Tr.lm.imp)}, ihracat ${tl(Tr.lm.exp)} · Başından beri ihracat ${tl(Tr.t.exp)}</p>
  <p>Hesaplanan şehir: <select onchange="resCity=this.value;render()">${CITIES.map(c=>`<option value="${c.id}" ${c.id===city?'selected':''}>${c.name}</option>`).join('')}</select> <span class="muted">(en yakın liman: ${cityById(port).name})</span></p>
@@ -1355,7 +1436,7 @@ function depotView(b){
  return `<div class="card"><h3>📦 Depo içeriği</h3><p>Doluluk: <b>${fmt(depotUsed(b))} / ${fmt(depotCap(b))}</b> ağırlık birimi (%${fmt(depotUsed(b)/depotCap(b)*100)}).</p>
  <div class="scroll"><table><tr><th>Ürün</th><th class="n">Miktar</th><th class="n">Kalite</th><th class="n">Birim maliyet</th><th class="n">Toptan satış fiyatı</th><th class="n">Toplam değer</th><th class="n">Kâr/zarar</th><th></th></tr>
  ${items.map(([p,I])=>`<tr><td>${PRODUCTS[p].name}</td><td class="n">${fmt1(I.qty)}</td><td class="n">${fmt(I.q)}</td><td class="n">${I.c!=null?tl2(I.c):'—'}</td><td class="n">${tl2(sellPrice(p,I.q))}</td><td class="n">${tl(I.qty*sellPrice(p,I.q))}</td><td class="n">${I.c!=null?tlc(I.qty*(sellPrice(p,I.q)/(1+kdvR(p))-I.c)):''}</td>
-  <td><button class="b2" onclick="depotSell(${b.id},'${p}',0.5)">Yarısını sat</button> <button class="b2" onclick="depotSell(${b.id},'${p}',1)">Hepsini sat</button> <button class="b2" onclick="depotExport(${b.id},'${p}')">🚢 İhraç et (${tl2(expUnit(p,I.q)*(1+EXP_SUPPORT)-frU(p,b.city,nearPort(b.city)))})</button></td></tr>`).join('')||'<tr><td colspan="8" class="muted">Depo boş.</td></tr>'}</table></div>
+  <td><button class="b2" onclick="depotSell(${b.id},'${p}',0.5)">Yarısını sat</button> <button class="b2" onclick="depotSell(${b.id},'${p}',1)">Hepsini sat</button> <button class="b2" onclick="depotExport(${b.id},'${p}')">🚢 İhraç et → ${(()=>{const k=bestExp(p,I.q,b.city);return WC[k].f+' '+tl2(expNet(p,I.q,k,b.city));})()}</button></td></tr>`).join('')||'<tr><td colspan="8" class="muted">Depo boş.</td></tr>'}</table></div>
  <h3>Toptan pazardan depoya mal al</h3>
  <p><select id="dpP" onchange="depotView.p=this.value;render()">${Object.entries(PRODUCTS).map(([p,P])=>`<option value="${p}" ${p===sel?'selected':''}>${P.name} (${tl2(buyPrice(p))})</option>`).join('')}</select>
   Miktar: <input id="dpQ" type="number" min="1" step="1" value="1000"> <button class="b" onclick="depotBuy(${b.id})">Pazardan al</button> <button class="b2" onclick="depotBuy(${b.id},1)">🚢 İthal et (${tl2(impUnit(sel,b.city))})</button>
@@ -1374,7 +1455,7 @@ function depotView(b){
 }
 function setRate(id,v){B(id).rate=clamp((+v||0)/100,0,1);render();}
 function setDest(id,v){B(id).dest=v?+v:null;render();}
-function depotExport(id,p){const b=B(id);const r=exportGoods(b,p,invQty(b,p));if(r)addLog(`🚢 ${b.name}: ${PRODUCTS[p].name} ihraç edildi (${tl(r)}).`,'good');render();}
+function depotExport(id,p){const b=B(id);const k=bestExp(p,(b.inv[p]||{q:50}).q,b.city);const r=exportGoods(b,p,invQty(b,p),k);if(r)addLog(`🚢 ${b.name}: ${PRODUCTS[p].name} ${WC[k].f} ${WC[k].n}'ya ihraç edildi (${tl(r)}).`,'good');render();}
 function depotSell(id,p,frac){const b=B(id);const g=takeInv(b,p,invQty(b,p)*frac);const r=g.qty*sellPrice(p,g.q);S.cash+=r;taxOut(p,r,b);addL('toptan',r);add(b,'gelir',r);add(b,'satAdet',g.qty);addP(p,'s',g.qty);addP(p,'g',r);
  addLog(`${b.name}: ${fmt1(g.qty)} ${PRODUCTS[p].name} toptan satıldı (${tl(r)}).`);render();}
 function depotBuy(id,imp){const b=B(id),p=$('#dpP').value;let q=Math.max(0,+$('#dpQ').value||0);
@@ -1530,7 +1611,8 @@ function marketDay(){S.mh=S.mh||{};S.spoil=S.spoil||{m:0,lm:0};
   const h=S.mh[p]||(S.mh[p]=[]);h.push(+mkt(p).toPrecision(5));if(h.length>90)h.shift();}
  for(const b of S.buildings)for(const p in b.inv){const r=PERISH[p];if(!r)continue;const I=b.inv[p];if(I.qty<=0)continue;const l=I.qty*r;I.qty-=l;S.spoil.m+=l*(I.c??mkt(p)*0.7);}}
 const refP=p=>{const P=PRODUCTS[p];return (P.tier===2?P.base*0.8:P.base)*S.econ.cpi;};
-function econMonth(){S.spoil=S.spoil||{m:0,lm:0};S.spoil.lm=S.spoil.m;S.spoil.m=0;const e=S.econ;const r0=loanRate(),k0=e.kur;
+function econMonthW(){worldMonth();}
+function econMonth(){econMonthW();S.spoil=S.spoil||{m:0,lm:0};S.spoil.lm=S.spoil.m;S.spoil.m=0;const e=S.econ;const r0=loanRate(),k0=e.kur;
  e.infl=clamp(e.infl+rnd(-0.004,0.0045)+(0.022-e.infl)*0.15,0.004,0.07);
  if(Math.random()<0.04){e.infl=clamp(e.infl+0.012,0,0.07);news('📰 Enflasyon beklentileri bozuldu, fiyatlar hızlanıyor.','warn');}
  else if(Math.random()<0.04){e.infl=clamp(e.infl-0.008,0.004,0.07);news('📰 Ekonomistler: enflasyon yavaşlıyor.','good');}
@@ -1538,6 +1620,7 @@ function econMonth(){S.spoil=S.spoil||{m:0,lm:0};S.spoil.lm=S.spoil.m;S.spoil.m=
  const real=e.kur/(KUR0*e.cpi/e.wcpi);
  let ch=e.infl-0.004+rnd(-0.02,0.022)-(real-1)*0.08;
  if(Math.random()<0.035){ch+=rnd(0.08,0.16);news(`💵 KUR ŞOKU! Dolar bir ayda %${fmt(ch*100)} yükseldi. İthalat pahalandı, ihracat kazançlı hale geldi.`,'bad',null,true);}
+ initWorld();ch+=S.wd.kp;S.wd.kp=0;
  e.kur*=1+ch;e.lastCh=ch;
  for(const p in PRODUCTS){const P=PRODUCTS[p];const ref=P.base/KUR0*(P.tier===2?0.8:1)*e.wcpi;S.world[p]=clamp(S.world[p]*1.002*(1+rnd(-0.04,0.04))+(ref-S.world[p])*0.12,ref*0.6,ref*1.6);}
  e.h.push({kur:e.kur,infl:e.infl});if(e.h.length>36)e.h.shift();
