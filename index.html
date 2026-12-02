@@ -629,7 +629,7 @@ function route(a,b,w,c){if(a===b||!(w>0))return;const k=a+'>'+b;const X=S.routes
 function tradeAdd(k,v){S.trade.m[k]+=v;S.trade.t[k]+=v;}
 function exportGoods(b,p,qty,dk){const g=takeInv(b,p,qty);if(g.qty<=0)return 0;const port=nearPort(b.city);
  const k=dk||(b.expC&&WC[b.expC]?b.expC:bestExp(p,g.q,b.city));const r=fuarR(g.qty*expTo(p,g.q,k)),f=g.qty*(frU(p,b.city,port)+intlFr(p,k)),t=r*EXP_SUPPORT;glAdd(p,g.qty,'x');soldA(b,p,g,r);S.trade.c.m[k]=(S.trade.c.m[k]||0)+r;S.trade.c.t[k]=(S.trade.c.t[k]||0)+r;
- S.cash+=r+t-f;addL('ihracat',r);addL('tesvik',t);addL('nakliye',f);add(b,'gelir',r+t);add(b,'nakliye',f);add(b,'satAdet',g.qty);addP(p,'s',g.qty);addP(p,'g',r);
+ S.cash+=r+t-f;addL('ihracat',r);addL('tesvik',t);addL('nakliye',f);add(b,'gelir',r);add(b,'nakliye',f);add(b,'satAdet',g.qty);addP(p,'s',g.qty);addP(p,'g',r);
  tradeAdd('exp',r);route(b.city,port,g.qty*PRODUCTS[p].w,f);return r;}
 
 function pull(b,p,qty,src){
@@ -1859,7 +1859,7 @@ const couponFor=(t,city)=>['ham','fab'].includes(BTYPES[t].group)&&(S.coupons||[
 function contractsDay(live){for(const c of S.contracts){let need=c.qty-c.done;
   const src=live.filter(b=>isDepot(b)).concat(live.filter(b=>b.product===c.p));
   for(const b of src){if(need<=1e-9)break;const n=Math.min(need,invQty(b,c.p));if(n<=0)continue;const g=takeInv(b,c.p,n);const r=g.qty*c.price;soldA(b,c.p,g,c.exp?r:r/(1+kdvR(c.p)));
-   if(c.exp){const port=nearPort(b.city),f=g.qty*frU(c.p,b.city,port),t=r*EXP_SUPPORT;S.cash+=r+t-f;addL('ihracat',r);addL('tesvik',t);addL('nakliye',f);add(b,'gelir',r+t);add(b,'nakliye',f);tradeAdd('exp',r);route(b.city,port,g.qty*PRODUCTS[c.p].w,f);}
+   if(c.exp){const port=nearPort(b.city),f=g.qty*frU(c.p,b.city,port),t=r*EXP_SUPPORT;S.cash+=r+t-f;addL('ihracat',r);addL('tesvik',t);addL('nakliye',f);add(b,'gelir',r);add(b,'nakliye',f);tradeAdd('exp',r);route(b.city,port,g.qty*PRODUCTS[c.p].w,f);}
    else{S.cash+=r;taxOut(c.p,r,b);addL('toptan',r);add(b,'gelir',r);}
    add(b,'satAdet',g.qty);addP(c.p,'s',g.qty);addP(c.p,'g',r);c.done+=g.qty;need-=g.qty;}
   c.left--;
@@ -1912,7 +1912,7 @@ function settle(id){const b=B(id);b.wageMult=Math.min(1.6,(b.wageMult||1)+0.1);b
 // ======================= VERGİ =======================
 function monthTaxes(){const T=S.tax;const net=T.out-T.inv-T.carry;let kdv=0;if(net>0){kdv=net;T.carry=0;}else T.carry=-net;
  T.lastOut=T.out;T.lastIn=T.inv;T.out=0;T.inv=0;if(kdv>0){S.cash-=kdv;addL('kdv',kdv);}
- const pre=accPL(S.ledger,S.invC0,invCostBy()).pre;let kv=0,base=0,ind=0;
+ const pre=(A0=>A0.pre-A0.od)(accPL(S.ledger,S.invC0,invCostBy()));let kv=0,base=0,ind=0;
  if(pre<=0)T.loss+=-pre;
  else{base=Math.max(0,pre-T.loss);T.loss=Math.max(0,T.loss-pre);
   let pos=0,red=0;for(const b of S.buildings){const k=profit(b.st.m);if(k>0){pos+=k;red+=k*KV_IND[reg(b.city)];}}
@@ -2469,7 +2469,7 @@ function balObj(curNet,lbl){const iv=invCostBy(null,true),sh=ships().reduce((a,x
  P.kv=P.ek+P.kredi+P.kdvB;P.uv=P.tak+P.tah+P.grp;
  const E=A.top-P.kv-P.uv-P.az,y=String(lbl||monthStr(S.day)).split(' ').pop(),C=S.accC||{net:0,div:0};
  const yc=S.history.filter(h=>h.anet!=null&&String(h.ay).split(' ').pop()===y).reduce((a,h)=>a+h.anet,0);
- const cap=S.capIn??(S.startCash||0),yr=yc+curNet,prev=C.net-yc-C.div,plug=E-cap-prev-yr;
+ const cap=S.capIn??(S.startCash||0),yr=yc+curNet,prev=C.net-yc-(C.div+(S.ledger.divOut||0)),plug=E-cap-prev-yr;
  return {A,P,E,cap,yr,prev,plug};}
 function segSnap(k){const o={};for(const b of S.buildings){const s=b.st[k||'m'];if(!s)continue;const g=isAbC(b.city)?'yd':grp(b);const X=o[g]||(o[g]={n:0,ns:0,k:0});X.n++;X.ns+=s.acc?s.gelir-(s.ko||0)+s.ic:s.gelir+s.ic;X.k+=profit(s);}return o;}
 let repP='lm';
@@ -2494,7 +2494,7 @@ function raporView(){const R=repSet();if(!R)return '<div class="card">Henüz rap
  ${rr('AKTİF TOPLAMI',B.top,{t:1})}
  ${rh('PASİF (KAYNAKLAR)')}${rh('III. Kısa vadeli borçlar')}${rr('Banka kredisi (rotatif)',P.kredi,{i:1})}${P.ek?rr('Ek hesap (eksi kasa)',P.ek,{i:1}):''}${P.kdvB?rr('Ödenecek KDV',P.kdvB,{i:1}):''}${rr('Kısa vadeli borçlar toplamı',P.kv,{t:1})}
  ${rh('IV. Uzun vadeli borçlar')}${rr('Taksitli krediler',P.tak,{i:1})}${P.tah?rr('Tahviller',P.tah,{i:1}):''}${P.grp?rr('Grup bankasından kredi',P.grp,{i:1}):''}${rr('Uzun vadeli borçlar toplamı',P.uv,{t:1})}
- ${rh('V. Özkaynaklar')}${rr('Ödenmiş sermaye ve sermaye artışları',bs.cap,{i:1})}${rr('Geçmiş yıllar kâr/zararı (dağıtılan temettü düşülmüş)',bs.prev,{i:1})}${Math.abs(bs.plug)>1?rr('Değerleme farkları (gayrimenkul, hisse, banka) ve devreden',bs.plug,{i:1}):''}${rr('Dönem (bu yıl) net kârı',bs.yr,{i:1,c:1})}${rr('Özkaynaklar toplamı',bs.E,{t:1})}${P.az?rr('Azınlık payları (yan şirketlerin halktaki payı)',P.az,{i:1}):''}
+ ${rh('V. Özkaynaklar')}${rr('Ödenmiş sermaye ve sermaye artışları',bs.cap,{i:1})}${rr('Geçmiş yıllar kâr/zararı (dağıtılan temettü düşülmüş)',bs.prev,{i:1})}${Math.abs(bs.plug)>1?rr('Değerleme farkları (gayrimenkul, hisse, banka) ve eski kayıttan devreden fark',bs.plug,{i:1}):''}${rr('Dönem (bu yıl) net kârı',bs.yr,{i:1,c:1})}${rr('Özkaynaklar toplamı',bs.E,{t:1})}${P.az?rr('Azınlık payları (yan şirketlerin halktaki payı)',P.az,{i:1}):''}
  ${rr('PASİF TOPLAMI',pas,{t:1})}</table><p class="${Math.abs(pas-B.top)<1?'good':'bad'}">${Math.abs(pas-B.top)<1?'✅ Aktif = Pasif':'⚠️ Aktif ve pasif tutmuyor'}</p>
  <p class="muted">Stoklar maliyet bedeliyle (alış + nakliye + üretim gideri, KDV hariç) gösterilir. Tesisler maliyetten birikmiş amortisman düşülerek gösterilir (mağaza 10, fabrika 12, tarla/maden 15, otel ve depo 20 yıl).</p></div>`;
  if(!A)return bil+`<div class="card">${seg}${note}</div>`;
