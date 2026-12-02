@@ -1175,10 +1175,11 @@ tesis(id){
   <h3>Stok</h3><p>${invList(b)}</p></div>`;
  } else {
   const ms=S.mstats[b.city]||{};
-  const allowed=Object.entries(PRODUCTS).filter(([p,X])=>X.tier===2&&T.cats.includes(X.cat));
+  const dq=p=>S.buildings.filter(d=>isDepot(d)&&d.buildLeft===0).reduce((a,d)=>a+invQty(d,p),0);
+  const allowed=Object.entries(PRODUCTS).filter(([p,X])=>X.tier===2&&T.cats.includes(X.cat)).map(([p,X])=>[p,X,dq(p)]).sort((a,b)=>(b[2]>=1)-(a[2]>=1)||b[2]-a[2]);
   h+=`<div class="card"><h3>Satış rafları (${T.cats.map(k=>CATS[k]).join(', ')})</h3><div class="scroll"><table><tr><th>Ürün</th><th>Kaynak</th><th class="n">Satış fiyatı</th><th class="n">Hedef stok</th><th class="n">Stok (kalite)</th><th class="n">Dün satılan</th><th class="n">Raf kapasitesi/gün</th><th class="n">${T.online?'İstanbul talebi/gün':'Şehir talebi/gün'}</th><th class="n">Rakip fiyat / kalite</th></tr>
   ${b.slots.map((sl,k)=>{const cp=sl.p?S.comp[b.city][sl.p]:null;const I=sl.p&&b.inv[sl.p];return `<tr>
-   <td><select onchange="setSlot(${b.id},${k},'p',this.value)"><option value="">— boş —</option>${allowed.map(([p,X])=>`<option value="${p}" ${sl.p===p?'selected':''}>${X.name}</option>`).join('')}</select></td>
+   <td><select onchange="setSlot(${b.id},${k},'p',this.value)"><option value="">— boş —</option>${allowed.map(([p,X,n])=>`<option value="${p}" ${sl.p===p?'selected':''}>${n>=1?'📦 ':''}${X.name}${n>=1?` (depoda ${fmt(n)})`:''}</option>`).join('')}</select></td>
    <td>${sl.p?`<select onchange="setSlot(${b.id},${k},'src',this.value)" style="max-width:300px">${srcOptions(sl.p,sl.src,b.city)}</select>`:''}</td>
    <td class="n">${sl.p?`<input type="number" step="0.5" min="0" value="${sl.price}" onchange="setSlot(${b.id},${k},'price',this.value)">`:''}</td>
    <td class="n">${sl.p?`<input type="number" step="1" min="0" value="${+sl.target.toFixed(2)}" onchange="setSlot(${b.id},${k},'target',this.value)">`:''}</td>
@@ -1187,6 +1188,7 @@ tesis(id){
    <td class="n">${sl.p?fmt1(storeCap(b,sl.p)):''}</td>
    <td class="n">${sl.p&&ms[sl.p]?fmt1(ms[sl.p].D):'—'}</td>
    <td class="n">${cp?`${tl2(cp.price)} / ${fmt(cp.q)}`:''}</td></tr>`;}).join('')}</table></div>
+  ${depotShelf(b,allowed)}
   <p><b>📦 Mağaza deposu:</b> ${fmt(depotUsed(b))} / ${fmt(depotCap(b))} dolu (ağırlık birimi). Raflara giden mallar burada durur; yükseltince büyür.</p>
   <p><b>💡 Kaynak seçimi:</b> ${S.buildings.some(isDepot)?'Kaynak listesinde "📦 Kendi depomdan" seçersen mağaza malı her gün senin ana deponudan çeker. Ucuzken depoya aldığın malı burada perakende fiyatla satarsın. "Biterse pazardan" seçeneği depo boşalınca rafı boş bırakmaz.':'Ana depo kurarsan malı ucuzken toptan alıp depoda tutabilir, mağazalarına oradan gönderebilirsin (Tesis kur → Ana depo).'}</p>
   ${T.online?`<p><b>🌐 Online satış:</b> Bu mağaza tüm şehirlere satar. Her şehirdeki müşterilerin bir kısmı online alışveriş yapar (fiziksel mağazaya göre çekicilik ×${T.attr}). Kargo gideri: ağırlık × mesafe × ${TRANSPORT*1.5} ₺ + fiyatın %2'si. Raf kapasitesi tüm şehirler için ortaktır.</p>`:''}
@@ -1557,6 +1559,16 @@ function depotBuyQ(b,p,q){q=Math.min(q,depotFree(b)/PRODUCTS[p].w,Math.max(0,S.c
 function depotSellQ(b,p,q){const g=takeInv(b,p,q);if(g.qty<=0)return 0;const r=g.qty*sellPrice(p,g.q);S.cash+=r;taxOut(p,r,b);addL('toptan',r);add(b,'gelir',r);add(b,'satAdet',g.qty);addP(p,'s',g.qty);addP(p,'g',r);return r;}
 function feeders(d,p){const o=[];for(const x of S.buildings)if(isStore(x))x.slots.forEach((sl,k)=>{if(sl.p===p)o.push({x,sl,k,mine:srcId(sl.src)==d.id});});return o;}
 function feedNeed(d,p){return feeders(d,p).filter(f=>f.mine).reduce((a,f)=>a+(f.x.lastSold[p]||0),0);}
+function depotShelf(b,allowed){const deps=S.buildings.filter(d=>isDepot(d)&&d.buildLeft===0),rows=[];
+ for(const [p,X] of allowed)for(const d of deps){const I=d.inv[p];if(!I||I.qty<1)continue;rows.push({p,X,d,I});}
+ if(!deps.length)return '';
+ if(!rows.length)return `<p class="muted">📦 Ana depolarında bu mağazanın satabileceği ürün yok.</p>`;
+ const free=b.slots.findIndex(s=>!s.p);
+ return `<h3>📦 Depolarımdaki ürünler</h3>${rows.map(({p,X,d,I})=>{const cp=S.comp[b.city][p],sug=Math.round(cp.price*0.97*2)/2,k=b.slots.findIndex(s=>s.p===p),cost=I.c!=null?I.c*(1+kdvR(p))+frU(p,d.city,b.city):null;
+  const btn=k>=0?(srcId(b.slots[k].src)===d.id?'<span class="good">✅ Rafta, bu depodan</span>':`<button class="b2" onclick="linkSlot(${b.id},${k},${d.id})">Rafta · bu depodan besle</button>`):free>=0?`<button class="b" onclick="shelfAdd(${b.id},'${p}',${d.id})">Rafa ekle</button>`:'<span class="muted">Boş raf yok</span>';
+  return `<div style="border-bottom:1px dashed var(--line);padding:6px 0;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><b>${X.name}</b> · ${fmt(I.qty)} adet · kalite ${fmt(I.q)} <span class="muted">(${esc(d.name)})</span><br><span class="muted">Maliyet ${cost!=null?tl2(cost):'—'} · önerilen fiyat</span> <b class="${cost!=null&&sug<cost?'bad':''}">${tl2(sug)}</b> <span class="muted">· rakip ${tl2(cp.price)} / kalite ${fmt(cp.q)}</span></div><div>${btn}</div></div>`;}).join('')}
+ <p class="muted">Birim maliyet KDV ve mağazaya nakliye dahildir. "Rafa ekle" ürünü boş rafa koyar, kaynağını o depo yapar (depo biterse pazardan tamamlar) ve fiyatı rakibin biraz altına ayarlar. Fiyatı raftan değiştirebilirsin.</p>`;}
+function shelfAdd(sid,p,did){const b=B(sid),k=b.slots.findIndex(s=>!s.p);if(k<0){toast('Boş raf yok. Önce bir rafı boşalt ya da mağazayı yükselt.');return;}setSlot(sid,k,'p',p);b.slots[k].src=did+'+';toast(`${PRODUCTS[p].name} rafa eklendi, ${B(did).name} deposundan beslenecek.`);render();}
 function linkSlot(sid,k,did){const sl=B(sid).slots[k];sl.src=did?did+'+':'pazar';render();}
 function linkAll(did,p){for(const f of feeders(B(did),p))f.sl.src=did+'+';toast('Bu ürünü satan tüm raflar artık bu depodan besleniyor (depo boşalırsa pazardan alır).');render();}
 function setRule(id,p){const b=B(id);b.rules=b.rules||{};const bu=$('#ruB').value,up=+$('#ruU').value||0,se=$('#ruS').value;
