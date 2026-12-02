@@ -984,7 +984,7 @@ $('#btnMonth').onclick=()=>{do tick();while(S.day%30!==0);render();};
 $('#btnSave').onclick=quickSave;
 $('#btnSaves').onclick=showSaves;
 $('#btnNew').onclick=()=>askNew();
-function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',4500);}
+function toast(t){const e=$('#toast');e.onclick=null;e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',4500);}
 function modal(h){$('#modal').innerHTML=`<div class="modal"><div class="card">${h}</div></div>`;}
 function closeModal(){$('#modal').innerHTML='';}
 
@@ -1276,7 +1276,8 @@ gundem(){const lead=S.news[0];const flt=gundemF;const list=S.news.filter(n=>flt=
  return `<div class="card" style="border-top:4px solid var(--ink)"><div class="muted" style="letter-spacing:2px;font-size:12px">SANAYİCİ GAZETESİ · ${dateStr(S.day).toUpperCase()}</div>
   ${lead?`<div style="font:700 22px/1.25 Georgia,serif;margin:6px 0">${esc(lead.t)}</div>${lead.fx?lead.fx.map(f=>fxTag(f,f.days)).join(' '):''}`:'<p>Henüz haber yok. Zamanı başlat.</p>'}
   ${S.news.slice(1,4).map(n=>`<div style="font:600 15px/1.3 Georgia,serif;margin-top:8px">${esc(n.t)} <span class="muted" style="font:12px system-ui">${dateStr(n.d)}</span></div>`).join('')}</div>
- ${S.offers.length?`<div class="card"><h2>📨 Bekleyen teklifler</h2>${S.offers.map(o=>`<p><b>${o.t}</b> <button class="b" onclick="showOffer(${o.id})">İncele</button> <span class="muted">${o.exp-S.day} gün kaldı</span></p>`).join('')}</div>`:''}
+ <div class="card"><h2>📨 Bekleyen teklifler</h2>${S.offers.length?S.offers.map(o=>`<p><b>${o.t}</b> <button class="b" onclick="showOffer(${o.id})">İncele</button> <span class="muted">${o.exp-S.day} gün kaldı</span></p>`).join(''):'<p class="muted">Şu an bekleyen teklif yok.</p>'}
+ <p class="muted"><label><input type="checkbox" ${S.pauseOffers?'checked':''} onchange="S.pauseOffers=this.checked;render()"> Yeni teklif gelince oyunu duraklat ve teklifi hemen aç</label></p></div>
  ${S.contracts.length?`<div class="card"><h2>📦 Süren sözleşmeler</h2><table><tr><th>Alıcı</th><th>Ürün</th><th class="n">Teslim</th><th class="n">Birim fiyat</th><th class="n">Kalan gün</th></tr>${S.contracts.map(c=>`<tr><td>${esc(c.who)}${c.exp?' 🌍':''}</td><td>${PRODUCTS[c.p].name}</td><td class="n">${fmt1(c.done)} / ${fmt1(c.qty)}</td><td class="n">${tl2(c.price)}</td><td class="n">${c.left}</td></tr>`).join('')}</table><p class="muted">Mal her gün depolarından ve bu ürünü üreten tesislerinden otomatik gönderilir. Üretimin yetmiyorsa depoya pazardan ya da ithalatla mal alıp teslim edebilirsin.</p></div>`:''}
  ${S.coupons.length?`<div class="card"><h2>🎁 Kullanılmamış destekler</h2>${S.coupons.map(c=>`<p>${cityById(c.city).name}: ilk tarla, maden ya da fabrika %50 ucuz · ${c.left} gün kaldı <a onclick="go('insa',{t:'gida',c:'${c.city}'})">İnşa et →</a></p>`).join('')}</div>`:''}
  <div class="card"><h2>⚡ Şu an geçerli etkiler</h2>${S.fx.length||S.events.length?`<div class="scroll"><table><tr><th>Ne değişti</th><th>Hangi ürünler</th><th>Nerede</th><th class="n">Etki</th><th class="n">Kalan</th></tr>
@@ -1654,12 +1655,12 @@ function makeOffer(){const live=S.buildings.filter(b=>b.buildLeft===0);
   o.t=`🎁 ${c.name} Belediyesi'nden bedava arsa`;o.body=`<p><b>${c.name} Belediyesi</b>, şehre yatırım yapan sanayicilere arsa veriyor: kabul edersen <b>60 gün içinde ${loc(c.name)} kuracağın ilk tarla, maden ya da fabrika %50 ucuza</b> mal olur.</p><p>${c.name}: ${reg(c.id)}. teşvik bölgesi (kurumlar vergisi indirimi %${KV_IND[reg(c.id)]*100}, SGK desteği %${SGK_DES[reg(c.id)]*100}).</p>`;}
  if(t==='reklam'){const n=live.filter(isStore).length;o.price=250000*S.econ.cpi*Math.max(1,n)*rnd(0.8,1.2);o.star=pick(['ünlü bir oyuncuyla','sevilen bir futbolcuyla','popüler bir şarkıcıyla','tanınmış bir komedyenle']);
   o.t=`📺 Reklam ajansından teklif: ${o.star} reklam filmi`;o.body=`<p>Reklam ajansı ${o.star} bir reklam filmi çekmeyi teklif ediyor. Bedeli <b>${tl(o.price)}</b>.</p><p>Kabul edersen <b>30 gün boyunca tüm mağazalarının satışları %25 artar</b>.</p>`;}
- S.offers.push(o);addLog(`📨 Yeni teklif: ${o.t}`,'warn');setSpeed(0);showOffer(o.id);}
+ S.offers.push(o);addLog(`📨 Yeni teklif: ${o.t}`,'warn');if(S.pauseOffers){setSpeed(0);showOffer(o.id);}else{toast(`📨 Yeni teklif: ${o.t} · incelemek için dokun (Gündem'de bekliyor)`);$('#toast').onclick=()=>showOffer(o.id);}}
 function showOffer(id){const o=S.offers.find(x=>x.id===id);if(!o)return;
  if(o.ty==='yatirimci')o.body=invBody(o);
  const btn=o.ty==='yatirimci'?`<button class="b" onclick="answerOffer(${id},3)">✅ Kabul et (geri alım hakkıyla)</button> <button class="b" onclick="answerOffer(${id},1)">✅ Kabul et (şartsız)</button> <button class="b2" onclick="answerOffer(${id},0)">❌ Reddet</button>`:o.ty==='kaza'?`<button class="b" onclick="answerOffer(${id},1)">Tazminatı öde</button> <button class="b2" onclick="answerOffer(${id},2)">Mahkemeye git</button>`
   :`<button class="b" onclick="answerOffer(${id},1)">✅ Kabul et</button> <button class="b2" onclick="answerOffer(${id},0)">❌ Reddet</button>`;
- modal(`<h2>${o.t}</h2>${o.body}<p class="muted">Bu teklif ${o.exp-S.day} gün geçerli. Oyun duraklatıldı.</p><p>${btn} <button class="b2" style="float:right" onclick="closeModal()">Sonra karar ver</button></p>`);}
+ modal(`<h2>${o.t}</h2>${o.body}<p class="muted">Bu teklif ${o.exp-S.day} gün geçerli.${S.pauseOffers?' Oyun duraklatıldı.':' Oyun devam ediyor; istersen kapatıp sonra Gündem\'den karar ver.'}</p><p>${btn} <button class="b2" style="float:right" onclick="closeModal()">Sonra karar ver</button></p>`);}
 function answerOffer(id,a){const o=S.offers.find(x=>x.id===id);if(!o)return;S.offers=S.offers.filter(x=>x!==o);closeModal();
  if(a===0){addLog(`📨 Teklif reddedildi: ${o.t}`);render();return;}
  if(o.ty==='ihale'||o.ty==='siparis'){S.contracts.push({p:o.p,qty:o.qty,done:0,price:o.price,left:o.days,exp:o.exp2,who:o.who});news(`✍️ Sözleşme imzalandı: ${o.who} için ${fmt1(o.qty)} ${PRODUCTS[o.p].name} (${o.days} gün).`,'good');}
