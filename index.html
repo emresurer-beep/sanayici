@@ -582,7 +582,7 @@ function newGame(company,capital){
  for(const p in PRODUCTS){const P=PRODUCTS[p];market[p]=P.tier===2?P.base*0.8:P.base;}
  for(const c of CITIES){comp[c.id]={};for(const p in PRODUCTS){if(PRODUCTS[p].tier===2)comp[c.id][p]={price:PRODUCTS[p].base*rnd(0.95,1.12),q:Math.round(rnd(38,58))};}}
  S={v:2,company:company||'Yeni Şirket A.Ş.',startCash:capital,cash:capital,day:0,buildings:[],nextId:1,market,comp,ledger:newLedger(),total:newLedger(),history:[],log:[],mstats:{},prod:{},slot:null,loan:0,events:[],quests:{},rivals:makeRivals(capital),tech:{},research:[],hold:{},ipo:0};
- initEcon();initNews();initTour();initFin();
+ initEcon();initNews();initTour();initFin();rivalsInit();
  addLog(`${S.company} kuruldu. Başlangıç sermayesi ${tl(capital)}.`);
 }
 function fillProducts(){const cpi=S.econ.cpi,w=S.econ.wcpi||1;for(const p in PRODUCTS){const P=PRODUCTS[p];if(S.market[p]==null)S.market[p]=(P.tier===2?P.base*0.8:P.base)*cpi;if(S.world&&S.world[p]==null)S.world[p]=P.base/KUR0*(P.tier===2?0.8:1)*w;}
@@ -879,10 +879,10 @@ const GICON={ham:'🚜',fab:'🏭',mag:'🏪',dep:'📦',loj:'🚚',otl:'🏨',f
 let MV={mode:'tr',vb:null,sel:null,pan:false};
 function provCity(n){if(!provCity.m){provCity.m={};for(const c of CITIES)provCity.m[c.name.split(' ')[0].replace('Afyonkarahisar','Afyon')]=c.id;}return provCity.m[n];}
 function cityInfl(cid){const c=cityById(cid);const me=S.buildings.filter(b=>b.city===cid).reduce((a,b)=>a+b.invested,0);
- const rv=S.rivals.map((r,i)=>r.value*0.02*Math.exp(-km(RIVAL_HOME[i%8],cid)/350)*(c.pop/10+0.3));
+ const rv=S.rivals.map((r,i)=>{const h=rHome(r,i);return cityById(h)&&!isAbC(h)?r.value*0.02*Math.exp(-km(h,cid)/350)*(c.pop/10+0.3):0;});
  let mx=-1,mi=-1;rv.forEach((v,i)=>{if(v>mx){mx=v;mi=i;}});const tot=me+rv.reduce((a,v)=>a+v,0);
  return {me,rv,tot,lead:me>mx?-1:mi};}
-const leadCol=l=>l<0?ME_COL:RIVAL_COL[l%8];
+const leadCol=l=>l<0?ME_COL:rCol(S.rivals[l]||{},l);
 function mapBase(){if(mapBase.s)return mapBase.s;
  mapBase.s=TRMAP.map(x=>{const c=provCity(x.n);return `<path d="${x.d}" class="${c?'pv pc':'pv'}" ${c?`data-c="${c}"`:`data-p="${esc(x.n)}"`}><title>${esc(c?cityById(c).name:x.n)}</title></path>`;}).join('');return mapBase.s;}
 const TRVB={x:-10,y:-15,w:930,h:430};
@@ -931,7 +931,7 @@ function mapPanel(){const el=$('#mapPanel');if(!el)return;if(MV.mode==='w')retur
  const c=cityById(sel);if(!c){MV.sel=null;return mapPanel();}
  const inf=cityInfl(c.id),bs=S.buildings.filter(b=>b.city===c.id),ms=S.mstats[c.id]||{};
  const tour=TOUR[c.id],tz={deniz:'🏖️ Deniz turizmi',sehir:'🏙️ Şehir turizmi',is:'💼 İş turizmi',kap:'🎈 Kültür turizmi'};
- const shares=[{n:'Sen',v:inf.me,col:ME_COL},...S.rivals.map((r,i)=>({n:r.name,v:inf.rv[i],col:RIVAL_COL[i%8]}))].sort((a,b)=>b.v-a.v).slice(0,4);
+ const shares=[{n:'Sen',v:inf.me,col:ME_COL},...S.rivals.map((r,i)=>({n:r.name,v:inf.rv[i],col:rCol(r,i)}))].sort((a,b)=>b.v-a.v).slice(0,4);
  const dem=Object.entries(PRODUCTS).filter(([p,P])=>P.tier===2).map(([p,P])=>[p,P,ms[p]?ms[p].D:P.dpm*c.pop*Math.pow(c.wealth,P.lux)]).sort((a,b)=>b[2]*bp(b[0])-a[2]*bp(a[0])).slice(0,5);
  el.innerHTML=`<div class="mph"><b style="font-size:16px">${esc(c.name)}</b><button class="b2" onclick="mapSel(null)">✕</button></div>
  <div style="font-size:13px">👥 ${c.pop} milyon · 💰 refah ${c.wealth} · 🏗️ arsa ×${c.land}<br>🎁 Teşvik bölgesi ${reg(c.id)}${PORTS.includes(c.id)?' · ⚓ Liman':''}${tour?' · '+tz[tour.s]:''}</div>
@@ -986,7 +986,7 @@ function askSlotName(){setSpeed(0);
  <button class="b" onclick="const n=$('#slotName').value.trim();if(n){S.slot=n;saveTo(n);folderBackup(true);closeModal();}">Kaydet</button> <button class="b2" onclick="closeModal()">Vazgeç</button>`);}
 function loadSlot(name){const o=readSlots();if(!o[name])return;S=o[name].data;migrate();if(name!==AUTO)S.slot=name;closeModal();setSpeed(0);go('harita');toast(`"${name}" yüklendi.`);}
 function deleteSlot(name){if(!confirm(`"${name}" kaydı silinsin mi?`))return;const o=readSlots();delete o[name];writeSlots(o);showSaves();}
-function migrate(){initEcon();initNews();initTour();initFin();for(const k of ['ihracat','tesvik','kdv','kv','turizm','finans','hizmet']){S.total[k]=S.total[k]||0;S.ledger[k]=S.ledger[k]||0;}for(const b of S.buildings){if(b.wageMult==null)b.wageMult=1;if(b.mor==null)b.mor=65;b.strike=b.strike||0;b.sellTo=b.sellTo||'toptan';}S.tech=S.tech||{};S.research=S.research||[];S.hold=S.hold||{};S.ipo=S.ipo||0;for(const r of S.rivals)r.shares=r.shares||1e6;for(const k of ['arge','temettu']){S.total[k]=S.total[k]||0;S.ledger[k]=S.ledger[k]||0;}S.loan=S.loan||0;S.events=S.events||[];S.quests=S.quests||{};S.rivals=S.rivals||makeRivals(S.startCash||1e7);S.total.faiz=S.total.faiz||0;S.ledger.faiz=S.ledger.faiz||0;for(const b of S.buildings){b.st=b.st||newStats();b.lastSold=b.lastSold||{};if(b.rate==null)b.rate=1;}S.prod=S.prod||{};S.total=S.total||newLedger();fillProducts();}
+function migrate(){initEcon();initNews();initTour();initFin();for(const k of ['ihracat','tesvik','kdv','kv','turizm','finans','hizmet']){S.total[k]=S.total[k]||0;S.ledger[k]=S.ledger[k]||0;}for(const b of S.buildings){if(b.wageMult==null)b.wageMult=1;if(b.mor==null)b.mor=65;b.strike=b.strike||0;b.sellTo=b.sellTo||'toptan';}S.tech=S.tech||{};S.research=S.research||[];S.hold=S.hold||{};S.ipo=S.ipo||0;for(const r of S.rivals)r.shares=r.shares||1e6;for(const k of ['arge','temettu']){S.total[k]=S.total[k]||0;S.ledger[k]=S.ledger[k]||0;}S.loan=S.loan||0;S.events=S.events||[];S.quests=S.quests||{};S.rivals=S.rivals||makeRivals(S.startCash||1e7);S.total.faiz=S.total.faiz||0;S.ledger.faiz=S.ledger.faiz||0;for(const b of S.buildings){b.st=b.st||newStats();b.lastSold=b.lastSold||{};if(b.rate==null)b.rate=1;}S.prod=S.prod||{};S.total=S.total||newLedger();fillProducts();rivalsInit();}
 
 // --- Oyun klasörüne yedek (Chrome / Edge) ---
 let dirHandle=null;
@@ -1274,7 +1274,7 @@ rapor(){
 },
 borsa(){
  const pf=portfolio();
- const rows=S.rivals.map((r,i)=>{const pr=sharePrice(r),h=myShares(i),own=h/r.shares,h0=r.hist&&r.hist.length?r.hist[0]:pr,ch=(pr/h0-1)*100;
+ const rows=S.rivals.map((r,i)=>{if(!r.listed&&!myShares(i))return '';const pr=sharePrice(r),h=myShares(i),own=h/r.shares,h0=r.hist&&r.hist.length?r.hist[0]:pr,ch=(pr/h0-1)*100;
   return `<tr><td><b>${esc(r.name)}</b>${own>=0.5?' 👑':''}</td><td class="n">${tl2(pr)}</td><td>${spark(r.hist)} <span class="${ch>=0?'good':'bad'}">${ch>=0?'+':''}${ch.toFixed(1)}%</span></td><td class="n">${tl(r.value)}</td><td class="n">${fmt(h)} <span class="muted">(%${(own*100).toFixed(2)})</span></td><td class="n">${tl(h*pr)}</td>
   <td style="white-space:nowrap"><input type="number" id="tq${i}" min="1" step="100" value="1000" style="width:100px"> <button class="b" onclick="trade(${i},$('#tq${i}').value)">Al</button> <button class="b2" onclick="trade(${i},-$('#tq${i}').value)">Sat</button></td></tr>`;}).join('');
  const myVal=Math.max(0,companyValue()-pf);
@@ -1451,10 +1451,10 @@ banka(){
  <p class="muted">Limit, şirket değerinin %60'ı kadardır (en az 2 milyon ₺). Nakit eksiye düşerse banka otomatik ek hesap açar ama aylık faizi %${(odRate()*100).toFixed(1)}'dir. Faiz oranı Merkez Bankası politikasına göre enflasyonla birlikte değişir. Kredi, kârlı bir tesisi erken kurmak için iyi bir araçtır; zarar eden tesise kredi yatırmak ise batmanın en hızlı yoludur.</p></div>`;
 },
 siralama(){
- const list=[...S.rivals.map(r=>({n:r.name,v:r.value})),{n:'⭐ '+S.company+' (sen)',v:companyValue(),me:1}].sort((a,b)=>b.v-a.v);
- return `<div class="card" style="max-width:650px"><h2>🏆 Türkiye'nin en değerli şirketleri</h2><table><tr><th>#</th><th>Şirket</th><th class="n">Değer</th></tr>
- ${list.map((x,i)=>`<tr style="${x.me?'font-weight:700;color:var(--acc)':''}"><td>${i+1}${i===0?' 🥇':i===1?' 🥈':i===2?' 🥉':''}</td><td>${esc(x.n)}</td><td class="n">${tl(x.v)}</td></tr>`).join('')}</table>
- <p class="muted">Rakip şirketler her ay büyür ya da küçülür. Hepsini geçip zirveye çık! Rakipler ayrıca zaman zaman şehirlerde indirim ve kalite kampanyaları yapar (Gündem ve Olaylar).</p></div>`;
+ const list0=[...S.rivals.map(r=>({n:r.name,v:r.value})),{n:'⭐ '+S.company+' (sen)',v:companyValue(),me:1}].sort((a,b)=>b.v-a.v);const myR=list0.findIndex(x=>x.me);const list=list0.slice(0,15);if(myR>=15)list.push({...list0[myR],rank:myR});
+ return `<div class="card" style="max-width:650px"><h2>🏆 En değerli şirketler</h2><table><tr><th>#</th><th>Şirket</th><th class="n">Değer</th></tr>
+ ${list.map((x,i)=>`<tr style="${x.me?'font-weight:700;color:var(--acc)':''}"><td>${(x.rank??i)+1}${i===0?' 🥇':i===1?' 🥈':i===2?' 🥉':''}</td><td>${esc(x.n)}</td><td class="n">${tl(x.v)}</td></tr>`).join('')}</table>
+ <p class="muted">Rakip şirketler her ay büyür ya da küçülür. Hepsini geçip zirveye çık! Rakipler ayrıca zaman zaman şehirlerde indirim ve kalite kampanyaları yapar (Gündem ve Olaylar).</p></div>`+rivalsCard();
 },
 urunler(){
  const t=k=>Object.entries(PRODUCTS).filter(([p,P])=>P.tier===k);
@@ -1620,6 +1620,56 @@ const EVENTS=[
  {t:'🐄 Şap salgını: et ve süt fiyatları %35 arttı.',k:'p',prods:['et','sut','peynir','sucuk'],m:1.35,n:2},
  {t:'💾 Çip krizi: elektronik kart fiyatı %60 arttı.',k:'p',prods:['devre'],m:1.6,n:3},
 ];
+// ── 🏢 Rakip şirketler: 50 şirket, batan ve kurulan ──
+const RSEC=['gida','giyim','elektronik','ev','hobi','kuyum','oto','bakim','yapi','yedek'];
+const RSECN={gida:'Gıda',giyim:'Tekstil',elektronik:'Elektronik',ev:'Mobilya',hobi:'Oyuncak',kuyum:'Kuyumculuk',oto:'Otomotiv',bakim:'Kozmetik',yapi:'Yapı',yedek:'Yedek Parça'};
+const RSECE={gida:'Foods',giyim:'Textiles',elektronik:'Electronics',ev:'Home',hobi:'Toys',kuyum:'Jewels',oto:'Motors',bakim:'Cosmetics',yapi:'Build',yedek:'Parts'};
+const RPRE=['Anadolu','Boğaziçi','Ege','Karadeniz','Toros','Marmara','Kapadokya','Akdeniz','Fırat','Dicle','Uludağ','Erciyes','Kaçkar','Trakya','Çukurova','Yıldız','Hilal','Sedef','Lale','Çınar','Atlas','Kartal','Doğan','Şahin','Pınar','Güneş','Zafer','Birlik','Mavi','Kızılırmak','Sakarya','Göksu','Ilgaz','Munzur','Nemrut','Bozdağ','Gediz','Meriç','Ağrı','Aras','Ceyhan','Seyhan','Palandöken','Ihlamur','Defne','Selvi','Kardelen','Akça','Asil','Tuna'];
+const RSUF=['A.Ş.','Sanayi A.Ş.','Grup','Holding','Ticaret A.Ş.'];
+const RFN={de:['Rheinwerk','Bergmann','Nordhaus','Kaiser','Alpen'],gb:['Thames','Crown','Albion','Wexford','Kingsley'],us:['Liberty','Pacific','Summit','Eagle','Hudson'],ru:['Volga','Ural','Sibir','Neva','Baykal'],cn:['Huaxin','Longmen','Jinhai','Tianyu','Hengda'],ae:['Al Noor','Gulf Star','Emirates','Dune','Falcon'],iq:['Babil','Erbil','Basra','Mezopotamya','Zagros'],az:['Xəzər','Gəncə','Şirvan','Qafqaz','Abşeron'],eg:['Nil','Delta','Kahire','İskenderiye','Sina']};
+const RFS={de:'GmbH',gb:'Ltd',us:'Inc.',ru:'PJSC',cn:'Co. Ltd',ae:'LLC',iq:'Co.',az:'MMC',eg:'SAE'};
+const OLD_SEC=['giyim','elektronik','gida','ev','yapi','oto','kuyum','gida'];
+const RCOLS=['#c2410c','#7c3aed','#0d9488','#a16207','#be123c','#4d7c0f','#db2777','#0e7490','#9333ea','#ea580c','#0891b2','#65a30d','#b91c1c','#4338ca','#047857','#a21caf'];
+const BIGC=['ist','ank','izm','brs','ant','ada','kon','gaz','koc','kay','mer','trb','den','sam'];
+function rivalName(sec,ab){const used=new Set(S.rivals.map(r=>r.name));for(let n=0;n<40;n++){const nm=ab?`${pick(RFN[ab])} ${RSECE[sec]} ${RFS[ab]}`:`${pick(RPRE)} ${RSECN[sec]} ${pick(RSUF)}`;if(!used.has(nm))return nm;}return `${pick(RPRE)} ${RSECN[sec]} ${S.day}`;}
+function newRival(o){const ab=o.ab||null,sec=o.sec||pick(RSEC),cap=S.startCash||1e7;
+ const home=ab?(FCITIES.find(c=>c.ab===ab)||{}).id:pick(BIGC.filter(id=>cityById(id)));
+ const v=o.v||Math.max(1.5e7,cap*rnd(0.15,1.2))*(S.econ?S.econ.cpi:1);
+ return {name:rivalName(sec,ab),value:v,g:o.g??rnd(0.004,0.03),shares:1e6,hist:[],sec,home,ab,tr:null,d:rnd(0.25,0.5),peak:v,v0:v,born:S.day,listed:!!o.listed,konk:0,col:RCOLS[Math.floor(Math.random()*RCOLS.length)]};}
+function rivalsInit(){for(let i=0;i<S.rivals.length;i++){const r=S.rivals[i];if(r.sec)continue;r.sec=OLD_SEC[i%8];r.home=RIVAL_HOME[i%8];r.ab=null;r.tr=null;r.d=r.d??0.35;r.peak=r.value;r.v0=r.value;r.born=r.born??0;r.listed=true;r.konk=0;r.col=RIVAL_COL[i%8];}
+ const fr=['de','gb','us','cn','ru','ae','de','us','cn','gb','eg','az','iq','ru','ae'];
+ let k=0;while(S.rivals.length<50){const i=S.rivals.length,big=i<20,ab=i>=35?fr[(k++)%fr.length]:(i>=14&&i<20?fr[(k++)%fr.length]:null);
+  const cap=S.startCash||1e7,v=big?Math.max(3e7,cap*rnd(0.6,4)*(1+(i%8)*0.4)):Math.max(1.5e7,cap*rnd(0.1,1.2));
+  const r=newRival({ab,listed:big,v:v*(S.econ?S.econ.cpi:1)});if(ab&&Math.random()<0.35)r.tr=pick(BIGC.slice(0,6));S.rivals.push(r);}}
+const rHome=(r,i)=>r.tr||r.home||RIVAL_HOME[i%8];
+const rCol=(r,i)=>r.col||RIVAL_COL[i%8];
+function secPull(cat){let m=1;for(const f of S.fx||[])if(f.k==='d'&&!f.city&&f.cats&&(f.cats.includes(cat)||f.cats.includes('*')))m*=f.m;return m-1;}
+function rivalDie(i){const r=S.rivals[i],h=S.hold[i]||0,city=r.tr||(!r.ab?r.home:null);
+ news(`💥 ${r.name} iflas etti. Tesisleri icradan satışa çıktı${city?`, ${loc(cityById(city).name)} ${lc(CATS[r.sec])} pazarında rakip azaldı`:''}.`,'bad',null,true);
+ if(h>0){news(`📉 Elindeki ${fmt(h)} adet ${r.name} hissesi değersiz kaldı.`,'bad');S.hold[i]=0;}
+ if(city&&S.comp[city])for(const p in S.comp[city])if(PRODUCTS[p].cat===r.sec){const cp=S.comp[city][p];cp.price*=1.06;cp.q=clamp(cp.q-3,15,95);}
+ if(city&&S.offers.length<6){const ts=Object.entries(BTYPES).filter(([k,T])=>T.group==='mag'&&!T.online&&k!=='avm'&&(T.cats||[]).includes(r.sec));const ps=Object.keys(PRODUCTS).filter(p=>PRODUCTS[p].tier===2&&PRODUCTS[p].cat===r.sec);
+  let type,product=null;if(Math.random()<0.5&&ps.length){product=pick(ps);type=PRODUCTS[product].src;}else if(ts.length)type=pick(ts)[0];
+  if(type){const full=buildCost(type,city),price=full*rnd(0.45,0.62),o={id:S.nextOffer++,ty:'iflas',exp:S.day+15,type,city,product,price,full,from:r.name};
+   o.t=`🔨 İcradan satış: ${r.name} tesisi (${loc(cityById(city).name)})`;
+   o.body=`<p>Batan <b>${esc(r.name)}</b> şirketinin ${loc(cityById(city).name)} ${product?PRODUCTS[product].name+' üreten '+BTYPES[type].short:BTYPES[type].short} tesisi icradan satılıyor.</p><p>Fiyat: <b>${tl(price)}</b> (sıfırdan kurmanın maliyeti ${tl(full)}). Tesis <b>hemen çalışmaya hazır</b>, inşaat beklemezsin.</p>`;
+   S.offers.push(o);addLog(`📨 Yeni teklif: ${o.t}`,'warn');}}
+ const nr=newRival({sec:pick(RSEC),ab:Math.random()<0.3?pick(WCK):null,g:rnd(0.015,0.04)});S.rivals[i]=nr;
+ news(`🚀 Pazara yeni bir şirket girdi: <b>${esc(nr.name)}</b> (${RSECN[nr.sec]}, ${nr.ab?WC[nr.ab].n:cityById(nr.home).name}).`.replace(/<[^>]+>/g,''),'');}
+function buyIflas(o){const add=o.full-o.price;if(S.cash<o.price){toast('Nakit yetmiyor.');return false;}S.cash+=add;const b=build(o.type,o.city,o.product||undefined);if(!b){S.cash-=add;return false;}
+ addL('yatirim',-add);b.buildLeft=0;b.invested=o.price;b.name+=' (devralındı)';news(`🔨 ${o.from} tesisini ${tl(o.price)} karşılığında devraldın: ${b.name}.`,'good');return true;}
+function rivalsMonth(){rivalsInit();
+ for(let i=0;i<S.rivals.length;i++){const r=S.rivals[i];
+  if(r.qf==null)r.qf=rnd(-0.022,0.01);r.g=clamp(r.g+rnd(-0.01,0.01)+(0.008+r.qf-r.g)*0.12+secPull(r.sec)*0.02-(r.d>0.7?0.004:0),-0.04,0.045*DF().rg);
+  r.d=clamp((r.d??0.4)+(r.g<0?0.06:-0.015)+rnd(-0.03,0.03),0,1);r.peak=Math.max(r.peak||r.value,r.value);
+  if(r.konk){if(S.day-r.konk>=60){if(Math.random()<0.4){r.konk=0;r.d=0.55;r.g=0.006;news(`🩹 ${r.name} konkordatodan çıktı, borçlarını yeniden yapılandırdı.`,'');}else rivalDie(i);}continue;}
+  if(r.d>0.75&&r.value<r.peak*0.8){r.konk=S.day;r.g=-0.015;news(`⚠️ ${r.name} konkordato ilan etti. 2 ay içinde kurtulamazsa iflas edecek.${S.hold[i]?' Elinde bu şirketin hissesi var!':''}`,'warn',null,!!S.hold[i]);continue;}
+  if(r.ab&&!r.tr&&Math.random()<0.012){const c=pick(BIGC.slice(0,6));r.tr=c;for(const p in S.comp[c])if(PRODUCTS[p].cat===r.sec){const cp=S.comp[c][p];cp.price*=0.97;cp.q=clamp(cp.q+3,15,95);}news(`🌍 ${r.name} Türkiye'ye girdi: ${loc(cityById(c).name)} ${lc(CATS[r.sec])} pazarında rekabet sertleşti.`,'warn');}
+  if(!r.listed&&r.value>r.v0*2.5&&S.day-r.born>360&&S.rivals.filter(x=>x.listed).length<28){r.listed=true;news(`🔔 ${r.name} halka arz oldu, artık borsada işlem görüyor.`,'');}}}
+function rivalsCard(){const rows=S.rivals.map((r,i)=>({r,i})).sort((a,b)=>b.r.value-a.r.value);
+ return `<div class="card"><h2>🏢 Tüm şirketler (${S.rivals.length})</h2><div class="scroll"><table><tr><th>Şirket</th><th>Sektör</th><th>Merkez</th><th class="n">Değer</th><th class="n">Büyüme (ay)</th><th>Durum</th></tr>${rows.map(({r,i})=>`<tr><td><span class="dot" style="background:${rCol(r,i)}"></span> ${esc(r.name)}</td><td>${RSECN[r.sec]||''}</td><td>${r.ab?WC[r.ab].f+' '+WC[r.ab].n+(r.tr?' · 🇹🇷 '+cityById(r.tr).name:''):cityById(r.home)?cityById(r.home).name:''}</td><td class="n">${tl(r.value)}</td><td class="n ${r.g>=0?'good':'bad'}">${r.g>=0?'+':'−'}%${(Math.abs(r.g)*100).toFixed(1).replace('.',',')}</td><td>${r.konk?'<span class="pill warn">konkordato</span>':S.day-r.born<180&&r.born>0?'<span class="pill good">yeni</span>':r.d>0.75?'<span class="pill warn">borçlu</span>':''}${r.listed?' 📈':''}</td></tr>`).join('')}</table></div>
+ <p class="muted">📈 = borsada işlem görüyor. Borcu artan ve değeri düşen şirketler konkordato ilan eder; 2 ayda toparlanamazsa iflas eder, tesisleri icradan satılır (sana teklif gelebilir) ve yerine yeni bir şirket kurulur.</p></div>`;}
+
 const RIVAL_NAMES=['Anadolu Holding','Boğaziçi Sanayi','Ege Gıda A.Ş.','Karadeniz Ticaret','Toros Grup','Marmara Endüstri','Kapadokya Yatırım','Akdeniz Market Zinciri'];
 function loc(n){const v=[...n.toLowerCase()].reverse().find(ch=>'aıoueiöü'.includes(ch))||'a';const back='aıou'.includes(v);const hard='fstkçşhp'.includes(n.slice(-1).toLowerCase());return `${n}'${hard?'t':'d'}${back?'a':'e'}`;}
 function evMatch(e,p){const P=PRODUCTS[p];if(e.prods&&e.prods.includes(p))return true;if(e.cats&&(e.cats.includes('*')||e.cats.includes(P.cat)))return true;if(e.lux&&P.lux>=1.2)return true;return false;}
@@ -1730,6 +1780,7 @@ function answerOffer(id,a){const o=S.offers.find(x=>x.id===id);if(!o)return;S.of
  if(o.ty==='yatirimci'){const fr=o.frac||0.05;if(S.ipo+fr>0.49+1e-9){toast('Dışarıdaki payın çok yüksek, en fazla %49 olabilir.');}else{const rf=a===3,pr=o.price*(rf?ROFR_CUT:1);S.ipo+=fr;S.cash+=pr;
   partners().push({id:Date.now()%1e9+Math.floor(Math.random()*1e3),who:o.who,frac:fr,paid:pr,day:S.day,div:0,rofr:rf,ask:rnd(1.25,1.45),cool:0});
   news(`💰 ${o.who} şirketine %${fmt(fr*100)} ortak oldu, kasaya ${tl(pr)} girdi.${rf?' Payı geri alma hakkın var.':''}`,'good');}}
+ if(o.ty==='iflas'){if(!buyIflas(o)){S.offers.push(o);render();return;}}
  if(o.ty==='arsa'){S.coupons.push({city:o.city,left:60});addLog(`🎁 ${cityById(o.city).name} arsa desteği alındı: 60 gün içinde orada kuracağın ilk tarla, maden ya da fabrika %50 ucuz.`,'good');}
  if(o.ty==='reklam'){if(S.cash<o.price){toast('Nakit yetmiyor.');S.offers.push(o);return;}S.cash-=o.price;addL('isletme',o.price);news(`📺 Reklam filmin yayında! ${o.star} çekilen reklam sayesinde mağazalarına müşteri akıyor.`,'good',[{k:'my',m:1.25,days:30}]);}
  render();}
@@ -1797,7 +1848,7 @@ function monthTaxes(){const T=S.tax;const net=T.out-T.inv-T.carry;let kdv=0;if(n
  if(kdv+kv>0)addLog(`🧾 Vergiler ödendi: KDV ${tl(kdv)}, kurumlar vergisi ${tl(kv)}${ind>0?` (teşvik indirimi %${fmt(ind*100)})`:''}.`);}
 // ======================= RAKİP ŞİRKETLER (sıralama) =======================
 function makeRivals(cap){return RIVAL_NAMES.map((n,i)=>({name:n,value:Math.max(3e7,cap*rnd(0.6,4)*(1+i*0.6)),g:rnd(0.004,0.03),shares:1e6,hist:[]}));}
-function rivalsMonth(){for(const r of S.rivals){r.g=clamp(r.g+rnd(-0.006,0.006),-0.02,0.04*DF().rg);}}
+
 function rivalsDay(){for(const r of S.rivals){r.value*=1+r.g/30+rnd(-0.012,0.012);r.hist=r.hist||[];r.hist.push(r.value/r.shares);if(r.hist.length>90)r.hist.shift();}
  if(Math.random()<0.01){const r=S.rivals[Math.floor(Math.random()*S.rivals.length)];const up=Math.random()<0.5;r.value*=up?1.12:0.88;news(`📈 Borsa: ${r.name} hisseleri ${up?'%12 yükseldi (güçlü bilanço açıkladı)':'%12 düştü (kâr uyarısı verdi)'}.`,'warn');}}
 const sharePrice=r=>r.value/r.shares;
