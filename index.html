@@ -1046,8 +1046,8 @@ function modal(h){$('#modal').innerHTML=`<div class="modal"><div class="card">${
 function closeModal(){$('#modal').innerHTML='';}
 
 // ======================= ARAYÜZ =======================
-const SCREENS=[{k:'harita',i:'🗺️',n:'Harita',v:['harita','sehirler','arastirma','turizm','dis','lojistik']},{k:'sirket',i:'🏭',n:'Şirketim',v:['tesisler','stok','insa','personel','reklam','kurumsal']},{k:'piyasa',i:'🛒',n:'Piyasa',v:['pazar','emtia','borsa','urunrap','urunler']},{k:'rapor',i:'📊',n:'Rapor',v:['rapor','ekonomi','siralama']},{k:'finans',i:'🏦',n:'Finans',v:['banka','finans','arge']},{k:'gundem',i:'📰',n:'Gündem',v:['ozet','gundem','hedef']}];
-const TABS=[['harita','🗺️ Harita'],['ozet','Özet'],['gundem','📰 Gündem'],['hedef','🎯 Hedefler'],['tesisler','Tesislerim'],['stok','📦 Stoklarım'],['insa','İnşa Et'],['urunrap','Ürün Raporu'],['sehirler','Şehirler'],['arastirma','🔎 Pazar Araştırması'],['pazar','Toptan Pazar'],['rapor','Şirket Raporu'],['ekonomi','🌍 Ekonomi ve Vergi'],['dis','🚢 Dış Ticaret'],['personel','👷 Personel'],['reklam','📣 Reklam'],['kurumsal','🤝 Büyüme ve hukuk'],['lojistik','🚚 Lojistik'],['finans','🏛️ Finans ve Hizmet'],['turizm','🏨 Turizm'],['banka','🏦 Banka'],['emtia','📊 Emtia Borsası'],['borsa','📈 Borsa'],['arge','🔬 Ar-Ge'],['siralama','🏆 Sıralama'],['urunler','Ürünler'],['yardim','Nasıl Oynanır']];
+const SCREENS=[{k:'harita',i:'🗺️',n:'Harita',v:['harita','sehirler','arastirma','turizm','dis','lojistik']},{k:'sirket',i:'🏭',n:'Şirketim',v:['tesisler','stok','insa','personel','reklam','kurumsal']},{k:'piyasa',i:'🛒',n:'Piyasa',v:['pazar','emtia','borsa','urunrap','urunler']},{k:'rapor',i:'📊',n:'Rapor',v:['rapor','ekonomi','siralama']},{k:'finans',i:'🏦',n:'Finans',v:['banka','emlak','finans','arge']},{k:'gundem',i:'📰',n:'Gündem',v:['ozet','gundem','hedef']}];
+const TABS=[['harita','🗺️ Harita'],['ozet','Özet'],['gundem','📰 Gündem'],['hedef','🎯 Hedefler'],['tesisler','Tesislerim'],['stok','📦 Stoklarım'],['insa','İnşa Et'],['urunrap','Ürün Raporu'],['sehirler','Şehirler'],['arastirma','🔎 Pazar Araştırması'],['pazar','Toptan Pazar'],['rapor','Şirket Raporu'],['ekonomi','🌍 Ekonomi ve Vergi'],['dis','🚢 Dış Ticaret'],['personel','👷 Personel'],['reklam','📣 Reklam'],['kurumsal','🤝 Büyüme ve hukuk'],['lojistik','🚚 Lojistik'],['finans','🏛️ Finans ve Hizmet'],['turizm','🏨 Turizm'],['banka','🏦 Banka'],['emlak','🏢 Gayrimenkul'],['emtia','📊 Emtia Borsası'],['borsa','📈 Borsa'],['arge','🔬 Ar-Ge'],['siralama','🏆 Sıralama'],['urunler','Ürünler'],['yardim','Nasıl Oynanır']];
 function go(v,arg){view=v;viewArg=arg;render();window.scrollTo(0,0);}
 function render(fromTick){
  if(!S)return;
@@ -1401,6 +1401,7 @@ dis(){const city=resCity!=='all'?resCity:'ist',port=nearPort(city);const Tr=S.tr
 },
 reklam(){return adView();},
 kurumsal(){return kurView();},
+emlak(){return emlakView();},
 emtia(){return emtiaView();},
 personel(){const list=S.buildings.filter(b=>b.buildLeft===0);let te=0,tc=0;
  const rows=list.map(b=>{const c=bCost(b).per*30;te+=emp(b);tc+=c;return `<tr><td>${BTYPES[b.type].icon} <a onclick="go('tesis',${b.id})">${esc(b.name)}</a></td><td class="n">${fmt(emp(b))}</td>
@@ -1536,7 +1537,7 @@ function hotelView(b){const H=HOTEL[b.type],cp=hcomp(b),m=curMonth(),u=H.unit||'
  return h;}
 function balanceSheet(){const inv=S.buildings.reduce((a,b)=>a+Object.entries(b.inv).reduce((s,[p,I])=>s+I.qty*(I.c??sellPrice(p,I.q)),0),0);
  const fac=S.buildings.reduce((a,b)=>a+b.invested*0.5,0),pf=portfolio(),bk=S.bank&&S.bank.status!=='yok'?S.bank.E:0,pfE=S.pf&&S.pf.status!=='yok'?S.pf.E:0;
- const kdv=Math.max(0,S.tax.out-S.tax.inv-S.tax.carry),A=Math.max(0,S.cash)+inv+fac+pf+bk+pfE,Lb=S.loan+instDebt()+(S.ownLoan||0)+Math.max(0,-S.cash)+kdv;return {inv,fac,pf,bk,pfE,kdv,A,Lb,E:A-Lb};}
+ const kdv=Math.max(0,S.tax.out-S.tax.inv-S.tax.carry),A=Math.max(0,S.cash)+inv+fac+pf+bk+pfE+reVal(),Lb=S.loan+instDebt()+bondDebt()+(S.ownLoan||0)+Math.max(0,-S.cash)+kdv;return {inv,fac,pf,bk,pfE,kdv,A,Lb,E:A-Lb};}
 function reportExtra(){const bs=balanceSheet();const per=period==='d'?'m':period;
  const segs={};for(const b of S.buildings){const g=grp(b),s=b.st[per];const X=segs[g]||(segs[g]={n:0,g:0,k:0});X.n++;X.g+=s.gelir+s.ic;X.k+=profit(s);}
  const finK=per==='t'?S.total.finans:per==='lm'?(S.history[0]?.finans||0):S.ledger.finans;
@@ -1545,8 +1546,8 @@ function reportExtra(){const bs=balanceSheet();const per=period==='d'?'m':period
  const row=(n,v,b)=>`<tr${b?' class="tot"':''}><td>${n}</td><td class="n">${b?'<b>':''}${typeof v==='number'?tl(v):v}${b?'</b>':''}</td></tr>`;
  return `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
  <div class="card"><h2>⚖️ Bilanço (bugün)</h2><table>
- <tr><th>Varlıklar</th><th></th></tr>${row('Nakit',Math.max(0,S.cash))}${row('Stoklar (maliyet)',bs.inv)}${row('Tesisler (satış değeri)',bs.fac)}${row('Hisse senetleri',bs.pf)}${bs.bk?row('Banka sermayesi',bs.bk):''}${bs.pfE?row('Portföy şirketi sermayesi',bs.pfE):''}${row('Toplam varlık',bs.A,1)}
- <tr><th>Borçlar</th><th></th></tr>${row('Banka kredisi (rotatif)',S.loan)}${instDebt()?row('Taksitli kredi (kalan anapara)',instDebt()):''}${S.ownLoan?row('Grup içi kredi (kendi bankana)',S.ownLoan):''}${S.cash<0?row('Ek hesap (eksi bakiye)',-S.cash):''}${row('Ödenecek KDV (tahmini)',bs.kdv)}${row('Toplam borç',bs.Lb,1)}
+ <tr><th>Varlıklar</th><th></th></tr>${row('Nakit',Math.max(0,S.cash))}${row('Stoklar (maliyet)',bs.inv)}${row('Tesisler (satış değeri)',bs.fac)}${row('Hisse senetleri',bs.pf)}${bs.bk?row('Banka sermayesi',bs.bk):''}${bs.pfE?row('Portföy şirketi sermayesi',bs.pfE):''}${reVal()?row('Gayrimenkul',reVal()):''}${row('Toplam varlık',bs.A,1)}
+ <tr><th>Borçlar</th><th></th></tr>${row('Banka kredisi (rotatif)',S.loan)}${instDebt()?row('Taksitli kredi (kalan anapara)',instDebt()):''}${S.ownLoan?row('Grup içi kredi (kendi bankana)',S.ownLoan):''}${bondDebt()?row('Tahvil borcu',bondDebt()):''}${S.cash<0?row('Ek hesap (eksi bakiye)',-S.cash):''}${row('Ödenecek KDV (tahmini)',bs.kdv)}${row('Toplam borç',bs.Lb,1)}
  ${row('Özkaynak (varlık − borç)',bs.E,1)}</table><p class="muted">Halka açık pay: %${fmt(S.ipo*100)}. Tesisler, satarsan alacağın değerle (yatırımın yarısı) gösterilir.</p></div>
  <div class="card"><h2>💸 Nakit akışı (bu ay)</h2><table>${row('Ay başı nakit',st)}${row('Faaliyetlerden (net kâr)',op)}${row('Yatırımlar (inşaat, yükseltme, tesis satışı)',inv)}${row('Finansman (kredi çekme / ödeme)',fin)}${row('Diğer (stok değişimi, hisse alım-satımı, sermaye)',oth)}${row('Şu anki nakit',S.cash,1)}</table>
  <p class="muted">Kâr eden bir şirketin bile nakdi azalabilir: yatırım yapıyorsan ya da depoya stok alıyorsan para tesis ve mala bağlanır.</p></div>
@@ -1879,7 +1880,7 @@ function rivalsDay(){for(const r of S.rivals){r.value*=1+r.g/30+rnd(-0.012,0.012
  if(Math.random()<0.01){const r=S.rivals[Math.floor(Math.random()*S.rivals.length)];const up=Math.random()<0.5;r.value*=up?1.12:0.88;news(`📈 Borsa: ${r.name} hisseleri ${up?'%12 yükseldi (güçlü bilanço açıkladı)':'%12 düştü (kâr uyarısı verdi)'}.`,'warn');}}
 const sharePrice=r=>r.value/r.shares;
 const portfolio=()=>S.rivals.reduce((a,r,i)=>a+(S.hold[i]||0)*sharePrice(r),0);
-function companyValue(){return portfolio()+S.cash+(S.bank&&S.bank.status!=='yok'?S.bank.E:0)+(S.pf&&S.pf.status!=='yok'?S.pf.E:0)-(S.ownLoan||0)+S.buildings.reduce((s,b)=>s+b.invested*0.5+Object.entries(b.inv).reduce((a,[p,I])=>a+I.qty*sellPrice(p,I.q),0),0)-S.loan-instDebt()-bondDebt();}
+function companyValue(){return portfolio()+S.cash+(S.bank&&S.bank.status!=='yok'?S.bank.E:0)+(S.pf&&S.pf.status!=='yok'?S.pf.E:0)-(S.ownLoan||0)+S.buildings.reduce((s,b)=>s+b.invested*0.5+Object.entries(b.inv).reduce((a,[p,I])=>a+I.qty*sellPrice(p,I.q),0),0)-S.loan-instDebt()-bondDebt()+reVal();}
 // ======================= BANKA =======================
 const loanRate=()=>clamp(S.econ.infl+0.006,0.012,0.07), odRate=()=>loanRate()*2;
 const insts=()=>S.inst||(S.inst=[]);const instDebt=()=>insts().reduce((a,x)=>a+x.left,0);
@@ -2098,7 +2099,7 @@ function rekabetResolve(o,a){for(const x of rks())if(x.c===o.c&&x.p===o.p)x.done
 const acqPrice=(r,i)=>r.value*1.15;
 const acqOK=r=>!r.konk&&(!r.ab||r.tr)&&companyValue()>r.value*1.5;
 function giftBuild(type,city,product){const c=buildCost(type,city)*(couponFor(type,city)?0.5:1);S.cash+=c;const b=build(type,city,product);if(!b){S.cash-=c;return null;}addL('yatirim',-c);b.buildLeft=0;return b;}
-function acqPlan(r){const city=r.tr||r.home,ps=Object.keys(PRODUCTS).filter(p=>PRODUCTS[p].tier===2&&PRODUCTS[p].cat===r.sec),st=Object.entries(BTYPES).filter(([k,T])=>T.group==='mag'&&!T.online&&k!=='avm'&&(T.cats||[]).includes(r.sec)).map(x=>x[0]);
+function acqPlan(r){const city=r.tr||r.home,ps=Object.keys(PRODUCTS).filter(p=>PRODUCTS[p].tier===2&&PRODUCTS[p].cat===r.sec),st=Object.entries(BTYPES).filter(([k,T])=>T.group==='mag'&&!T.online&&k!=='avm'&&(T.cats||[]).includes(r.sec)).sort((a,b)=>a[1].cats.length-b[1].cats.length).map(x=>x[0]);
  const out=[];if(ps.length){const p=ps.sort((a,b)=>refP(b)*PRODUCTS[b].cap-refP(a)*PRODUCTS[a].cap)[0];out.push([PRODUCTS[p].src,city,p]);}
  if(st.length){out.push([st[0],city,null]);const c2=BIGC.filter(c=>c!==city&&cityById(c))[Math.floor(r.value)%5];if(r.value>6e7)out.push([st[0],c2,null]);}return out;}
 function acquire(i){const r=S.rivals[i];if(!r||!acqOK(r)){toast('Bu şirketi şu an satın alamazsın.');return;}const sh=myShares(i)*sharePrice(r),pr=Math.max(0,acqPrice(r,i)-sh);
@@ -2123,7 +2124,7 @@ function giveFr(t,city){if(!frOK(t)){toast('Bayilik için bu türde en az 3 mağ
 function frMonth(){let tot=0;for(const f of [...frs()]){const c=cityById(f.c),r=frRev(f.t)*0.05*clamp((S.brand||0)/40,0.4,1.5)*clamp(c.pop/3,0.3,1.5)*rnd(0.8,1.2);tot+=r;S.brand=clamp((S.brand||0)+0.15,0,100);
   if(Math.random()<0.012){S.fr=frs().filter(x=>x!==f);S.brand=Math.max(0,(S.brand||0)-3);news(`😬 ${c.name} bayin kötü hizmet yüzünden şikayet aldı ve kapandı; marka bilinirliğin biraz düştü.`,'bad');}}
  if(tot){S.cash+=tot;addL('hizmet',tot);}}
-function kurMonth(){bondsMonth();patentMonth();recallMonth();rekabetMonth();frMonth();}
+function kurMonth(){reMonth();bondsMonth();patentMonth();recallMonth();rekabetMonth();frMonth();}
 function patentCard(){const P=pats(),el=Object.keys(S.tech||{}).filter(p=>tech(p)>=PAT_MIN);
  return `<div class="card"><h2>📜 Patent ve lisans</h2><p>Teknoloji seviyesi ${PAT_MIN} ve üstü olan ürünlerin için patent alabilirsin. Patent 20 yıl korur: rakipler lisans için para öder, izinsiz kopyalayana dava açarsın. Patentsiz ileri teknolojiyi rakipler zamanla taklit eder.</p>
  ${el.length?`<div class="scroll"><table><tr><th>Ürün</th><th class="n">Seviye</th><th>Patent</th><th>Lisanslar</th></tr>${el.map(p=>`<tr><td>${PRODUCTS[p].name}</td><td class="n">${tech(p)}</td><td>${P[p]?`✅ ${dateStr(P[p].d)}'den beri`:`<button class="b2" onclick="patent('${p}')">Patent al (${tl(patCost(p))})</button>`}</td><td>${lics().filter(l=>l.p===p).map(l=>`${esc(l.who)}: ayda ${tl(l.fee)}, ${l.left} ay`).join('<br>')||'—'}</td></tr>`).join('')}</table></div>`:`<p class="muted">Henüz ${PAT_MIN}. seviyeye ulaşmış teknolojin yok.</p>`}</div>`;}
@@ -2137,6 +2138,35 @@ function kurView(){const my=companyValue();const C=S.rivals.map((r,i)=>({r,i})).
   return `<p><b>${BTYPES[t].short}</b>: ${own} mağaza, ${F.length} bayi${F.length?` (${F.map(f=>cityById(f.c).name).join(', ')})`:''} · mağaza başı aylık ciro ${tl(frRev(t))}<br>${ok?(cs.length&&F.length<own*2?`<select id="fr_${t}">${cs.map(c=>`<option value="${c.id}">${c.name} (giriş bedeli ${tl(buildCost(t,c.id)*0.3)})</option>`).join('')}</select> <button class="b2" onclick="giveFr('${t}',$('#fr_${t}').value)">Bayilik ver</button>`:'<span class="muted">Bayi sınırına ulaştın.</span>'):`<span class="muted">En az 3 mağaza ve marka bilinirliği 15 gerekir (marka: ${fmt(S.brand||0)}).</span>`}</p>`;}).join(''):'<p class="muted">Önce mağaza aç.</p>'}</div>
  <div class="card"><h2>⚖️ Hukuk</h2><p>Patent ihlalleri, tüketici davaları ve Rekabet Kurumu soruşturmaları Gündem'de teklif olarak gelir; uzlaşmak ya da mahkemeye gitmek senin kararın. Bir şehirde bir ürün pazarının %45'inden fazlasını tutarsan Rekabet Kurumu soruşturma açabilir. Kalitesi düşük (40 altı) ürün üretirsen geri çağırma riski artar.</p>
  ${rks().length?`<p>Rekabet soruşturmaları: ${rks().slice(-5).map(x=>`${cityById(x.c).name} ${PRODUCTS[x.p].name} (${dateStr(x.d)}${x.done?', kapandı':', sürüyor'})`).join(' · ')}</p>`:''}</div>`;}
+
+// ── 🏢 Gayrimenkul ──
+const RET={arsa:{n:'🌳 Arsa',p:2.5e6,y:0,g:0.0045,vac:0,d:'Kira getirmez ama değeri en hızlı artan yatırımdır. Şehir büyüdükçe kazanırsın.'},
+ konut:{n:'🏠 Konut (daire)',p:5e6,y:0.004,g:0.0025,vac:0.08,d:'Kiraya verirsin. Arada boş kalabilir.'},
+ dukkan:{n:'🏪 Dükkan',p:7e6,y:0.0055,g:0.0015,vac:0.12,d:'Kirası yüksek ama boş kalma riski de yüksek.'},
+ ofis:{n:'🏢 Ofis katı',p:12e6,y:0.0045,g:0.0018,vac:0.06,d:'Şirketlere kiralanır, kira daha istikrarlıdır.'}};
+const res=()=>S.re||(S.re=[]);const reVal=()=>res().reduce((a,x)=>a+x.val,0);
+const rePrice=(k,c)=>{const C=cityById(c);return Math.round(RET[k].p*C.land*Math.pow(C.wealth,0.5)*S.econ.cpi*(1+(S.reC||0)*10)/1000)*1000;};
+const RE_BUY=0.04,RE_SELL=0.03;
+function buyRe(k,c){const pr=rePrice(k,c),t=pr*(1+RE_BUY);if(S.cash<t){toast('Nakit yetmiyor.');return;}S.cash-=t;addL('yatirim',pr);addL('isletme',pr*RE_BUY);res().push({id:S.nextId++,k,city:c,paid:pr,val:pr,d:S.day,rent:0,vac:0,inc:0});
+ addLog(`🏢 ${loc(cityById(c).name)} ${RET[k].n.replace(/^\S+ /,'').toLowerCase()} aldın (${tl(pr)}, tapu ve emlakçı ${tl(pr*RE_BUY)}).`,'good');render();}
+function sellRe(id){const x=res().find(r=>r.id===id);if(!x)return;const net=x.val*(1-RE_SELL);S.cash+=net;addL('yatirim',-x.val);addL('isletme',x.val*RE_SELL);S.re=res().filter(r=>r!==x);
+ const g=x.val-x.paid;news(`🏢 ${cityById(x.city).name} ${RET[x.k].n.replace(/^\S+ /,'').toLowerCase()} ${tl(x.val)}'ye satıldı (${g>=0?'değer artışı':'değer kaybı'} ${tl(Math.abs(g))}).`,g>=0?'good':'warn');render();}
+function reMonth(){const inf=S.econ.infl||0.02;S.reC=clamp((S.reC||0)*0.92+rnd(-0.003,0.003),-0.015,0.015);
+ if(Math.random()<0.02){const up=Math.random()<0.5;S.reC=up?0.012:-0.012;news(up?'🏗️ Konut talebi patladı: emlak fiyatları hızla yükseliyor.':'📉 Emlak piyasası durgunluğa girdi: fiyatlar geriliyor, satış zor.',up?'good':'warn',null,true);}
+ let rent=0,tax=0;for(const x of res()){const T=RET[x.k],C=cityById(x.city);x.val*=1+inf+T.g+S.reC+(C.pop>4?0.001:0)+rnd(-0.004,0.004);
+  if(T.y){if(x.vac>0)x.vac--;else if(Math.random()<T.vac/6){x.vac=ri(1,4);}x.rent=x.vac?0:x.val*T.y;rent+=x.rent;x.inc+=x.rent;}
+  tax+=x.val*0.002/12;}
+ if(rent){S.cash+=rent;addL('finans',rent);}if(tax){S.cash-=tax;addL('isletme',tax);}}
+let reSel={k:'konut',c:'ist'};
+function emlakView(){const L=res(),tv=reVal(),paid=L.reduce((a,x)=>a+x.paid,0),inc=L.reduce((a,x)=>a+x.inc,0),mr=L.reduce((a,x)=>a+x.rent,0);
+ const k=reSel.k,c=reSel.c,pr=rePrice(k,c),T=RET[k];
+ return `<div class="card"><h2>🏢 Gayrimenkul</h2><p>Boşta duran nakdi enflasyona karşı korumanın yolu. Emlak değeri enflasyonla birlikte artar, kira getirir ve şirket değerine eklenir (bankada teminat sayılır). Alırken %${RE_BUY*100} tapu ve emlakçı, satarken %${RE_SELL*100} masraf ödersin; yılda binde 2 emlak vergisi vardır. Kısa vadeli al-sat genelde kazandırmaz.</p>
+ <p>Emlak piyasası: <b class="${(S.reC||0)>0.003?'good':(S.reC||0)<-0.003?'bad':''}">${(S.reC||0)>0.006?'🔥 Çok hareketli':(S.reC||0)>0.002?'📈 Yükselişte':(S.reC||0)<-0.006?'🥶 Durgun':(S.reC||0)<-0.002?'📉 Geriliyor':'😐 Normal'}</b></p>
+ <h3>Satın al</h3><p><select onchange="reSel.k=this.value;render()">${Object.entries(RET).map(([x,t])=>`<option value="${x}" ${x===k?'selected':''}>${t.n}</option>`).join('')}</select> <select onchange="reSel.c=this.value;render()">${CITIES.map(C=>`<option value="${C.id}" ${C.id===c?'selected':''}>${C.name}</option>`).join('')}</select></p>
+ <p>Fiyat <b>${tl(pr)}</b> + masraf ${tl(pr*RE_BUY)} · ${T.y?`tahmini kira ayda <b>${tl(pr*T.y)}</b> (yılda %${(T.y*1200).toFixed(1).replace('.',',')})`:'kira yok'} · beklenen değer artışı: enflasyon + yılda ~%${fmt(T.g*1200)}<br><span class="muted">${T.d}</span></p>
+ <p><button class="b" onclick="buyRe('${k}','${c}')" ${S.cash<pr*(1+RE_BUY)?'disabled':''}>Satın al (${tl(pr*(1+RE_BUY))})</button></p></div>
+ <div class="card"><h2>Portföyüm</h2>${L.length?`<p>Toplam değer <b>${tl(tv)}</b> (alış ${tl(paid)}, fark <b class="${tv>=paid?'good':'bad'}">${tlc(tv-paid)}</b>) · aylık kira ${tl(mr)} · bugüne kadar kira ${tl(inc)}</p>
+ ${L.map(x=>`<div style="border-bottom:1px dashed var(--line);padding:6px 0;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><b>${RET[x.k].n}</b> · ${cityById(x.city).name} · ${dateStr(x.d)}<br><span class="muted">Değer ${tl(x.val)} (alış ${tl(x.paid)}, <span class="${x.val>=x.paid?'good':'bad'}">${x.val>=x.paid?'+':'−'}%${fmt(Math.abs(x.val/x.paid-1)*100)}</span>)${RET[x.k].y?` · ${x.vac?`<span class="bad">boş (${x.vac} ay)</span>`:`kira ${tl(x.rent)}/ay`}`:''}</span></div><div><button class="b2" onclick="sellRe(${x.id})">Sat (${tl(x.val*(1-RE_SELL))})</button></div></div>`).join('')}`:'<p class="muted">Henüz gayrimenkulün yok.</p>'}</div>`;}
 
 // ── 👔 CEO brifingi ve zaman ayarları ──
 const CEO_N=['Selin Aydın','Murat Kaya','Elif Demir','Kerem Yıldız','Zeynep Arslan','Can Öztürk'];
