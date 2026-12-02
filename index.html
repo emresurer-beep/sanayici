@@ -345,10 +345,10 @@ const cityById=id=>CITIES.find(c=>c.id===id)||FCITIES.find(c=>c.id===id);
 const isAbC=id=>!!(cityById(id)||{}).ab;const ccOf=id=>(cityById(id)||{}).ab||'tr';
 const fcOf=k=>FCITIES.find(c=>c.ab===k);
 const fxIdx=id=>{const c=cityById(id);if(!c||!c.ab)return S.econ.cpi;const W=S.wd&&S.wd.c&&S.wd.c[c.ab];return S.econ.kur/KUR0*S.econ.wcpi*(W?W.fx:1);};
-const locMul=id=>{const c=cityById(id);return c&&c.ab?fxIdx(id)/S.econ.cpi*(1+(c.pl-1)*0.3):1;};
+const locMul=id=>{const c=cityById(id);return c&&c.ab?fxIdx(id)/S.econ.cpi*(1+(c.pl-1)*LOC_PT):1;};
 const cityBP=(p,id)=>{const c=cityById(id);return c&&c.ab?PRODUCTS[p].base*fxIdx(id)*c.pl:bp(p);};
-const AB_OK={mag:5e7,fab:1.5e8,ham:1.5e8};
-function crossDuty(p,a,b){const ca=ccOf(a),cb=ccOf(b);if(ca===cb)return 0;if(cb==='tr')return (['de','gb'].includes(ca)&&PRODUCTS[p].tier>0)?0:ca==='az'?duty(p)*0.5:duty(p);return WC[cb].t;}
+const AB_OK={mag:5e7,fab:1.5e8,ham:1.5e8}, AB_COST={mag:2.2,fab:1.25}, LOC_PT=0.6;
+function crossDuty(p,a,b){const ca=ccOf(a),cb=ccOf(b);if(ca===cb)return 0;if(cb==='tr')return (['de','gb','eg'].includes(ca)&&PRODUCTS[p].tier>0)?0:ca==='az'?duty(p)*0.5:duty(p);return WC[cb].t;}
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -500,7 +500,7 @@ function initTour(){if(!S.hcomp)S.hcomp={};for(const c in TOUR){S.hcomp[c]=S.hco
 const COST_MULT=0.35, DAYS_MULT=0.5;
 const osbOK=(t,city)=>BTYPES[t].group==='fab'&&OSB.has(city);
 const GROUP_COST={ham:3,mag:0.7};
-const buildCost=(t,city,lvl=1)=>BTYPES[t].cost*COST_MULT*(GROUP_COST[BTYPES[t].group]||1)*cityById(city).land*(lvl===1?1:(BTYPES[t].group==='mag'?0.35:0.5)*(lvl-1))*fxIdx(city)*(osbOK(t,city)?0.8:1);
+const buildCost=(t,city,lvl=1)=>BTYPES[t].cost*COST_MULT*(GROUP_COST[BTYPES[t].group]||1)*cityById(city).land*(lvl===1?1:(BTYPES[t].group==='mag'?0.35:0.5)*(lvl-1))*fxIdx(city)*(isAbC(city)?AB_COST[BTYPES[t].group]||1:1)*(osbOK(t,city)?0.8:1);
 const buildDays=t=>Math.max(3,Math.round(BTYPES[t].days*DAYS_MULT));
 const DAILY_MULT=0.4;
 const reg=c=>REGION[c]||1;
@@ -608,7 +608,7 @@ function pull(b,p,qty,src){
 function moveInternal(s,b,p,qty){
  const got=takeInv(s,p,qty);if(got.qty<=0)return 0;
  const cost=got.qty*(frU(p,s.city,b.city)+crossDuty(p,s.city,b.city)*transferPrice(p));route(s.city,b.city,got.qty*PRODUCTS[p].w,cost);
- S.cash-=cost;addL('nakliye',cost);add(b,'nakliye',cost);
+ S.cash-=cost;addL('nakliye',cost);add(ccOf(s.city)!==ccOf(b.city)?s:b,'nakliye',cost);
  const v=got.qty*transferPrice(p);add(s,'ic',v);add(s,'satAdet',got.qty);add(b,'icAlim',v);
  addInv(b,p,got.qty,got.q,got.c+cost/got.qty);return got.qty;
 }
@@ -689,8 +689,10 @@ function monthEnd(){
  S.trade.lm=S.trade.m;S.trade.m={imp:0,exp:0};S.routes.lm=S.routes.m;S.routes.m={};
  econMonth();staffMonth(Math.floor((S.day%360)/30));hotelsMonth();const cpi=S.econ.cpi,inf=1+S.econ.infl;
  for(const p in PRODUCTS){const P=PRODUCTS[p];const ref=(P.tier===2?P.base*0.8:P.base)*cpi;S.market[p]=clamp(S.market[p]*inf*(1+rnd(-0.05,0.05))+(ref-S.market[p])*0.15,ref*0.6,ref*1.6);}
+ const FXL=S.fxl||(S.fxl={}),fxr=c=>{const x=fxIdx(c.id);return x/(FXL[c.id]||x);};
  for(const c of ALLC())for(const p in S.comp[c.id]||{}){const cp=S.comp[c.id][p],P=PRODUCTS[p],B0=c.ab?cityBP(p,c.id):P.base*cpi;
-  cp.price=clamp(cp.price*(c.ab?1:inf)*(1+rnd(-0.03,0.03))+(B0*1.03-cp.price)*0.1,B0*0.7,B0*1.5);cp.q=clamp(cp.q+rnd(-1.2,1.6),20,90);}
+  cp.price=clamp(cp.price*(c.ab?fxr(c):inf)*(1+rnd(-0.03,0.03))+(B0*1.03-cp.price)*0.1,B0*0.7,B0*1.5);cp.q=clamp(cp.q+rnd(-1.2,1.6),20,90);}
+ for(const c of FCITIES){const r=fxr(c);if(S.autoPrice!==false)for(const b of S.buildings)if(b.city===c.id)for(const sl of b.slots)if(sl.p&&sl.price>0)sl.price=Math.round(sl.price*r*2)/2;FXL[c.id]=fxIdx(c.id);}
  if(S.cash<0)addLog('Nakitin eksiye düştü! Bankadan kredi çek, zarar eden tesisleri kapat ya da fiyatlarını gözden geçir.','bad');
  monthEvents();rivalsMonth();
  autoSave();
@@ -1207,7 +1209,7 @@ rapor(){
  const r=(ay,x,cls='')=>`<tr class="${cls}"><td>${ay}</td><td class="n">${tl(x.perakende)}</td><td class="n">${tl(x.toptan)}</td><td class="n">${tl(x.turizm||0)}</td><td class="n">${tl(x.hizmet||0)}</td><td class="n">${tlc(x.finans||0)}</td><td class="n">${tl(x.ihracat||0)}</td><td class="n">${tl(x.tesvik||0)}</td><td class="n">${tl(x.alim)}</td><td class="n">${tl(x.nakliye)}</td><td class="n">${tl(x.isletme)}</td><td class="n">${tl(x.faiz||0)}</td><td class="n">${tl(x.arge||0)}</td><td class="n">${tlc(x.temettu||0)}</td><td class="n">${tl(x.kdv||0)}</td><td class="n">${tl(x.kv||0)}</td><td class="n">${tlc(net(x))}</td><td class="n">${tl(x.yatirim)}</td><td class="n">${tl(x.satisTesis||0)}</td></tr>`;
  return `<div class="card"><h2>Şirket kâr / zarar raporu</h2><div class="scroll"><table><tr><th>Ay</th><th class="n">Perakende satış</th><th class="n">Toptan satış</th><th class="n">Turizm</th><th class="n">Hizmet</th><th class="n">Finans (net)</th><th class="n">İhracat</th><th class="n">İhracat desteği</th><th class="n">Mal alımı</th><th class="n">Nakliye</th><th class="n">Maaş, işletme, reklam</th><th class="n">Banka faizi</th><th class="n">Ar-Ge</th><th class="n">Temettü (±)</th><th class="n">KDV</th><th class="n">Kurumlar vergisi</th><th class="n">Net kâr</th><th class="n">Yatırım harcaması</th><th class="n">Tesis satışı</th></tr>
  ${r(monthStr(S.day)+' (devam ediyor)',L)}${S.history.map(h=>r(h.ay,h)).join('')}${r('BAŞINDAN BERİ TOPLAM',T,'tot')}</table></div>
- <p class="muted">Net kâr vergiler düşüldükten sonraki kârdır. Yatırım harcamaları (inşaat, yükseltme) ve tesis satışları dahil değildir. Mağaza satışları KDV dahildir, ödenen KDV ayrı sütunda görünür.</p></div>`+reportExtra();
+ <p class="muted">Net kâr vergiler düşüldükten sonraki kârdır. Yatırım harcamaları (inşaat, yükseltme) ve tesis satışları dahil değildir. Mağaza satışları KDV dahildir, ödenen KDV ayrı sütunda görünür.</p></div>`+partnersCard()+reportExtra();
 },
 borsa(){
  const pf=portfolio();
@@ -1221,8 +1223,8 @@ borsa(){
  <div class="card" style="max-width:760px"><h2>🔔 Kendi şirketini halka arz et</h2>
  <p>Şirketinin borsadaki değeri: <b>${tl(myVal)}</b> · Halkta olan pay: <b>%${fmt(S.ipo*100)}</b> · Sende kalan: %${fmt((1-S.ipo)*100)}</p>
  <p>Halka arz et: <select id="ipoF">${[0.05,0.1,0.2,0.3,0.49].filter(f=>f<=0.49-S.ipo+1e-9).map(f=>`<option value="${f}">%${f*100} (yaklaşık ${tl(myVal*f*0.9)})</option>`).join('')}</select> <button class="b" onclick="ipo($('#ipoF').value)" ${S.ipo>=0.49?'disabled':''}>Halka arz et</button>
- ${S.ipo>0?`&nbsp; Geri al: <select id="bbF">${[0.05,0.1,0.2,S.ipo].filter((f,i,a)=>f<=S.ipo+1e-9&&a.indexOf(f)===i).map(f=>`<option value="${f}">%${fmt(f*100)} (${tl(myVal*f*1.05)})</option>`).join('')}</select> <button class="b2" onclick="buyback($('#bbF').value)">Geri al</button>`:''}</p>
- <p class="muted">Halka arz, kredi gibi faizsiz büyük para getirir. Karşılığında her ay halktaki hisselere değerin %${DIV*50}'i kadar temettü ödersin. En fazla %49 satabilirsin, kontrol hep sende kalır.</p></div>`;
+ ${pubFrac()>1e-6?`&nbsp; Halktan geri al: <select id="bbF">${[0.05,0.1,0.2,pubFrac()].filter((f,i,a)=>f<=pubFrac()+1e-9&&a.indexOf(f)===i).map(f=>`<option value="${f}">%${fmt(f*100)} (${tl(myVal*f*1.05)})</option>`).join('')}</select> <button class="b2" onclick="buyback($('#bbF').value)">Geri al</button>`:''}</p>
+ <p class="muted">Halka arz, kredi gibi faizsiz büyük para getirir. Karşılığında her ay halktaki hisselere değerin %${DIV*50}'i kadar temettü ödersin. Ortaklar ve halk birlikte en fazla %49 alabilir, kontrol hep sende kalır.</p></div>`+partnersCard();
 },
 finans(){const K=S.bank,F=S.pf,cpi=S.econ.cpi;
  let h=`<div class="card"><h2>🏛️ Kendi bankan</h2>`;
@@ -1643,7 +1645,7 @@ function makeOffer(){const live=S.buildings.filter(b=>b.buildLeft===0);
   o.t=`💼 Satın alma teklifi: ${o.buyer}, ${b.name} tesisini istiyor`;o.body=`<p><b>${o.buyer}</b>, <b>${esc(b.name)}</b> tesisini <b>${tl(o.price)}</b> karşılığında satın almak istiyor.</p><p>Bu tesise toplam ${tl(b.invested)} yatırdın, geçen ay kârı ${tl(k)}. Normal satış değeri ${tl(b.invested*0.5)}. Kabul edersen tesis ve içindeki stok gider.</p>`;}
  if(t==='kaza'){const b=pick(live.filter(b=>b.product));o.bid=b.id;o.price=clamp(emp(b)*20000*S.econ.cpi,150000,3e6);
   o.t=`🚑 ${b.name}: iş kazası`;o.body=`<p><b>${esc(b.name)}</b> tesisinde bir iş kazası oldu, bir çalışan yaralandı. Ailesi <b>${tl(o.price)}</b> tazminat istiyor.</p><p>Öde: çalışanlar takdir eder (moral +5). Mahkemeye git: %50 ihtimalle kazanır hiçbir şey ödemezsin, kaybedersen ${tl(o.price*2.5)} ödersin ve moral 15 düşer.</p>`;}
- if(t==='yatirimci'){o.price=Math.max(0,companyValue()-portfolio())*0.05*rnd(1.0,1.25);o.who=pick(['Körfez yatırım fonu','Avrupalı bir girişim sermayesi fonu','Japon bir sanayi grubu','Ünlü bir iş insanı']);
+ if(t==='yatirimci'){o.frac=Math.min(pick([0.05,0.05,0.1,0.15]),Math.max(0.05,Math.round((0.49-S.ipo)*20)/20));o.prem=rnd(0.88,1.3);o.price=mktValue()*o.frac*o.prem;o.who=pick(['Körfez yatırım fonu','Avrupalı bir girişim sermayesi fonu','Japon bir sanayi grubu','Ünlü bir iş insanı','Alman bir aile şirketi','Amerikalı bir özel sermaye fonu']);
   o.t=`💰 ${o.who} şirketine ortak olmak istiyor`;o.body=`<p><b>${o.who}</b>, şirketinin <b>%5</b>'i için <b>${tl(o.price)}</b> sermaye koymak istiyor (borsadaki değerinin üstünde bir fiyat).</p><p>Kabul edersen para kasana girer, karşılığında her ay bu paya temettü ödersin (halka arz gibi). Halktaki payın %${fmt(S.ipo*100)} → %${fmt((S.ipo+0.05)*100)} olur.</p>`;}
  if(t==='arsa'){const c=cityById(pick(Object.keys(REGION).filter(k=>REGION[k]>=3)));o.city=c.id;
   o.t=`🎁 ${c.name} Belediyesi'nden bedava arsa`;o.body=`<p><b>${c.name} Belediyesi</b>, şehre yatırım yapan sanayicilere arsa veriyor: kabul edersen <b>60 gün içinde ${loc(c.name)} kuracağın ilk tarla, maden ya da fabrika %50 ucuza</b> mal olur.</p><p>${c.name}: ${reg(c.id)}. teşvik bölgesi (kurumlar vergisi indirimi %${KV_IND[reg(c.id)]*100}, SGK desteği %${SGK_DES[reg(c.id)]*100}).</p>`;}
@@ -1651,7 +1653,8 @@ function makeOffer(){const live=S.buildings.filter(b=>b.buildLeft===0);
   o.t=`📺 Reklam ajansından teklif: ${o.star} reklam filmi`;o.body=`<p>Reklam ajansı ${o.star} bir reklam filmi çekmeyi teklif ediyor. Bedeli <b>${tl(o.price)}</b>.</p><p>Kabul edersen <b>30 gün boyunca tüm mağazalarının satışları %25 artar</b>.</p>`;}
  S.offers.push(o);addLog(`📨 Yeni teklif: ${o.t}`,'warn');setSpeed(0);showOffer(o.id);}
 function showOffer(id){const o=S.offers.find(x=>x.id===id);if(!o)return;
- const btn=o.ty==='kaza'?`<button class="b" onclick="answerOffer(${id},1)">Tazminatı öde</button> <button class="b2" onclick="answerOffer(${id},2)">Mahkemeye git</button>`
+ if(o.ty==='yatirimci')o.body=invBody(o);
+ const btn=o.ty==='yatirimci'?`<button class="b" onclick="answerOffer(${id},3)">✅ Kabul et (geri alım hakkıyla)</button> <button class="b" onclick="answerOffer(${id},1)">✅ Kabul et (şartsız)</button> <button class="b2" onclick="answerOffer(${id},0)">❌ Reddet</button>`:o.ty==='kaza'?`<button class="b" onclick="answerOffer(${id},1)">Tazminatı öde</button> <button class="b2" onclick="answerOffer(${id},2)">Mahkemeye git</button>`
   :`<button class="b" onclick="answerOffer(${id},1)">✅ Kabul et</button> <button class="b2" onclick="answerOffer(${id},0)">❌ Reddet</button>`;
  modal(`<h2>${o.t}</h2>${o.body}<p class="muted">Bu teklif ${o.exp-S.day} gün geçerli. Oyun duraklatıldı.</p><p>${btn} <button class="b2" style="float:right" onclick="closeModal()">Sonra karar ver</button></p>`);}
 function answerOffer(id,a){const o=S.offers.find(x=>x.id===id);if(!o)return;S.offers=S.offers.filter(x=>x!==o);closeModal();
@@ -1661,7 +1664,9 @@ function answerOffer(id,a){const o=S.offers.find(x=>x.id===id);if(!o)return;S.of
  if(o.ty==='kaza'){const b=B(o.bid);if(a===1){S.cash-=o.price;addL('isletme',o.price);if(b)b.mor=clamp(b.mor+5,0,100);addLog(`🚑 Tazminat ödendi (${tl(o.price)}).`);}
   else if(Math.random()<0.5)news(`⚖️ Mahkeme senin lehine karar verdi, tazminat ödemedin.`,'good',null,true);
   else{S.cash-=o.price*2.5;addL('isletme',o.price*2.5);if(b)b.mor=clamp(b.mor-15,0,100);news(`⚖️ Davayı kaybettin: ${tl(o.price*2.5)} tazminat ödedin, çalışanların morali bozuldu.`,'bad',null,true);}}
- if(o.ty==='yatirimci'){if(S.ipo>0.44){toast('Halktaki payın çok yüksek.');}else{S.ipo+=0.05;S.cash+=o.price;news(`💰 ${o.who} şirketine %5 ortak oldu, kasaya ${tl(o.price)} girdi.`,'good');}}
+ if(o.ty==='yatirimci'){const fr=o.frac||0.05;if(S.ipo+fr>0.49+1e-9){toast('Dışarıdaki payın çok yüksek, en fazla %49 olabilir.');}else{const rf=a===3,pr=o.price*(rf?ROFR_CUT:1);S.ipo+=fr;S.cash+=pr;
+  partners().push({id:Date.now()%1e9+Math.floor(Math.random()*1e3),who:o.who,frac:fr,paid:pr,day:S.day,div:0,rofr:rf,ask:rnd(1.25,1.45),cool:0});
+  news(`💰 ${o.who} şirketine %${fmt(fr*100)} ortak oldu, kasaya ${tl(pr)} girdi.${rf?' Payı geri alma hakkın var.':''}`,'good');}}
  if(o.ty==='arsa'){S.coupons.push({city:o.city,left:60});addLog(`🎁 ${cityById(o.city).name} arsa desteği alındı: 60 gün içinde orada kuracağın ilk tarla, maden ya da fabrika %50 ucuz.`,'good');}
  if(o.ty==='reklam'){if(S.cash<o.price){toast('Nakit yetmiyor.');S.offers.push(o);return;}S.cash-=o.price;addL('isletme',o.price);news(`📺 Reklam filmin yayında! ${o.star} çekilen reklam sayesinde mağazalarına müşteri akıyor.`,'good',[{k:'my',m:1.25,days:30}]);}
  render();}
@@ -1699,7 +1704,7 @@ function econMonth(){econMonthW();S.spoil=S.spoil||{m:0,lm:0};S.spoil.lm=S.spoil
  const r1=loanRate();news(r1>r0+0.0005?`🏦 Merkez Bankası faizi artırdı: kredi faizi aylık %${(r1*100).toFixed(1)} oldu.`:r1<r0-0.0005?`🏦 Merkez Bankası faiz indirdi: kredi faizi aylık %${(r1*100).toFixed(1)} oldu.`:`🏦 Merkez Bankası faizi sabit bıraktı (aylık %${(r1*100).toFixed(1)}).`,r1>r0+0.0005?'warn':r1<r0-0.0005?'good':'');
  news(`💵 Dolar ayı ${e.kur.toFixed(2)} ₺'den kapattı (${ch>=0?'+':''}%${(ch*100).toFixed(1)}).`,'');
  for(const r of S.rivals)r.value*=1+e.infl;
- if(S.autoPrice!==false)for(const b of S.buildings)for(const sl of b.slots)if(sl.p&&sl.price>0)sl.price=Math.round(sl.price*(1+e.infl)*2)/2;
+ if(S.autoPrice!==false)for(const b of S.buildings)for(const sl of b.slots)if(sl.p&&sl.price>0&&!isAbC(b.city))sl.price=Math.round(sl.price*(1+e.infl)*2)/2;
 }
 // ======================= PERSONEL =======================
 function staffMonth(m){
@@ -1751,6 +1756,46 @@ function repayLoan(v){v=Math.min(+v||0,S.loan,Math.max(0,S.cash));if(v<=0)return
 
 // ======================= BORSA =======================
 const COMM=0.002, DIV=0.004;
+// ── Ortaklar ve şirket değeri ──
+const ROFR_CUT=0.92,PE=3;
+const pctSuf=n=>{n=Math.round(n);const d=n%10,t=n%100;if(n===0)return 'ı';if(d===0)return ({10:'u',20:'si',30:'u',40:'ı',50:'si',60:'ı',70:'i',80:'i',90:'ı'})[t]||'ü';return ({1:'i',2:'si',3:'ü',4:'ü',5:'i',6:'sı',7:'si',8:'i',9:'u'})[d];};
+const partners=()=>S.partners||(S.partners=[]);
+const partFrac=()=>partners().reduce((a,p)=>a+p.frac,0);
+const pubFrac=()=>Math.max(0,S.ipo-partFrac());
+const bookVal=()=>Math.max(0,companyValue()-portfolio());
+function yearProfit(){const h=S.history.slice(0,12);if(!h.length)return {v:0,n:0};const v=h.reduce((a,x)=>a+(x.net||0),0);return {v,n:h.length,y:v/h.length*12};}
+function mktValue(){const yp=yearProfit();return bookVal()+(yp.n>=3?Math.max(0,yp.y)*PE:0);}
+function valRows(){const yp=yearProfit(),bv=bookVal(),mv=mktValue();
+ return `<table><tr><td>Defter değeri (tesisler, stok, nakit − borç)</td><td class="n">${tl(bv)}</td></tr><tr><td>Kâr gücü (yıllık kâr × ${PE})</td><td class="n">${tl(mv-bv)}</td></tr><tr class="tot"><td><b>Şirketinin piyasa değeri</b></td><td class="n"><b>${tl(mv)}</b></td></tr><tr><td>Son ${yp.n||0} ayın net ${yp.v>=0?'kârı':'zararı'}</td><td class="n ${yp.v>=0?'good':'bad'}">${tlc(yp.v)}</td></tr></table>`;}
+function invBody(o){const fr=o.frac||0.05,mv=mktValue(),fair=mv*fr,pr=o.price,pm=fair>0?pr/fair-1:0,yd=bookVal()*fr*DIV*0.5*12,yp=yearProfit();
+ return `<p><b>${o.who}</b>, şirketinin <b>%${fmt(fr*100)}</b>'${pctSuf(fr*100)} için <b>${tl(pr)}</b> sermaye koymak istiyor. Yani %1 için ${tl(pr/(fr*100))}.</p>${valRows()}
+ <p>Bu payın bugünkü değeri <b>${tl(fair)}</b>. Teklif bunun <b class="${pm>=0?'good':'bad'}">${pm>=0?'%'+fmt(pm*100)+' üstünde (primli, iyi fiyat)':'%'+fmt(-pm*100)+' altında (ucuz, değerinin altında)'}</b>.</p>
+ <p><b>Kabul edersen:</b> ✅ kasaya ${tl(pr)} girer (faizsiz, geri ödemesiz). ❌ Her ay bu paya temettü ödersin, yılda yaklaşık ${tl(yd)}. ❌ Şirket büyüdükçe bu payın değeri de büyür, geri almak pahalılaşır. Sende kalan pay %${fmt((1-S.ipo)*100)} → %${fmt((1-S.ipo-fr)*100)} olur, kontrol sende kalır.</p>
+ <p><b>Geri alım hakkıyla kabul:</b> kasaya %${fmt((1-ROFR_CUT)*100)} daha az (${tl(pr*ROFR_CUT)}) girer ama payı <b>istediğin zaman piyasa değerinin %10 fazlasına</b> geri alabilirsin. <b>Şartsız kabul:</b> tam para girer, geri almak için ortağı ikna etmen gerekir (pazarlık eder, ilk 3 ay satmaz).</p>
+ ${yp.n>=3&&yp.v<0?`<p class="bad">Şirketin son aylarda zarar ediyor: nakde ihtiyacın varsa bu para kredi gibi faiz istemez.</p>`:''}`;}
+function partnerPrice(p,m){const base=mktValue()*p.frac;return p.rofr?base*1.1:base*[1,1.15,p.ask][m];}
+function partnerBuy(id,m){const p=partners().find(x=>x.id===id);if(!p)return;closeModal();
+ const pr=partnerPrice(p,m);if(S.cash<pr){toast('Nakit yetmiyor.');return;}
+ if(!p.rofr){if(S.day-p.day<90){toast(`${p.who} ilk 3 ay payını satmak istemiyor.`);return;}
+  if(p.cool>S.day){toast(`${p.who} son teklifine kırıldı, ${p.cool-S.day} gün sonra tekrar dene.`);return;}
+  const ok=m===2||Math.random()<[0.2,0.6][m];if(!ok){p.cool=S.day+30;p.ask*=1.03;news(`🤝 ${p.who} geri alım teklifini reddetti. İstediği fiyat: ${tl(partnerPrice(p,2))}.`,'warn');render();return;}}
+ S.cash-=pr;S.ipo=Math.max(0,S.ipo-p.frac);S.partners=partners().filter(x=>x!==p);
+ const g=pr-p.paid;news(`🤝 ${p.who} ortaklığı bitti: %${fmt(p.frac*100)} pay ${tl(pr)} ödenerek geri alındı. Ortağın bu işten ${g+p.div>=0?'kazancı':'zararı'} ${tl(Math.abs(g+p.div))} (temettü dahil).`,'good');render();}
+function openPartner(id){const p=partners().find(x=>x.id===id);if(!p)return;
+ const opt=(m,t,h)=>`<p><button class="b${m===2?'':'2'}" onclick="partnerBuy(${id},${m})">${t}: ${tl(partnerPrice(p,m))}</button> <span class="muted">${h}</span></p>`;
+ modal(`<h2>🤝 ${esc(p.who)} payını geri al</h2>${valRows()}<p>Ortağın payı: <b>%${fmt(p.frac*100)}</b>, bugünkü değeri ${tl(mktValue()*p.frac)}. Girişte ${tl(p.paid)} koymuştu, şimdiye kadar ${tl(p.div)} temettü aldı.</p>
+ ${p.rofr?`<p>Sözleşmende <b>geri alım hakkın</b> var: piyasa değerinin %10 fazlasına hemen geri alırsın, pazarlık yok.</p><p><button class="b" onclick="partnerBuy(${id},0)">Geri al: ${tl(partnerPrice(p,0))}</button></p>`
+ :S.day-p.day<90?`<p class="bad">${esc(p.who)} ilk 3 ay payını satmak istemiyor (${90-(S.day-p.day)} gün kaldı).</p>`
+ :p.cool>S.day?`<p class="bad">Son teklifine kırıldı, ${p.cool-S.day} gün sonra tekrar dene.</p>`
+ :opt(0,'Değerinden teklif et','kabul ihtimali düşük (%20)')+opt(1,'%15 primle teklif et','kabul ihtimali orta (%60)')+opt(2,'İstediği fiyatı öde','kesin kabul')+`<p class="muted">Reddederse 30 gün küser ve istediği fiyatı biraz artırır.</p>`}
+ <p><button class="b2" onclick="closeModal()">Vazgeç</button></p>`);}
+function partnersCard(){const P=partners(),mv=mktValue(),pub=pubFrac();
+ const rows=P.map(p=>{const now=mv*p.frac,me=p.paid-now-p.div;return `<tr><td><b>${esc(p.who)}</b>${p.rofr?' <span class="muted">(geri alım hakkı var)</span>':''}</td><td class="n">%${fmt(p.frac*100)}</td><td>${monthStr(p.day)}</td><td class="n">${tl(p.paid)}</td><td class="n">${tl(p.div)}</td><td class="n">${tl(now)}</td><td class="n ${me>=0?'good':'bad'}">${tlc(me)}</td><td><button class="b2" onclick="openPartner(${p.id})">Payı geri al</button></td></tr>`;}).join('');
+ return `<div class="card"><h2>🤝 Ortaklar ve şirket değeri</h2>${valRows()}
+ <p>Pay yapısı: <b>sende %${fmt((1-S.ipo)*100)}</b>${P.length?` · ortaklarda %${fmt(partFrac()*100)}`:''}${pub>1e-6?` · halkta (borsada) %${fmt(pub*100)}`:''}</p>
+ ${P.length?`<div class="scroll"><table><tr><th>Ortak</th><th class="n">Pay</th><th>Giriş</th><th class="n">Koyduğu para</th><th class="n">Aldığı temettü</th><th class="n">Payın bugünkü değeri</th><th class="n">Senin açından</th><th></th></tr>${rows}</table></div>
+ <p class="muted">"Senin açından": ortağın koyduğu para − payın bugünkü değeri − ödediğin temettü. Artıdaysa ortaklık sana kazandırdı, eksideyse şirketin büyüdü ve ortak kazanıyor.</p>`:`<p class="muted">Henüz ortağın yok. Yatırımcı teklifleri Gündem'e gelir.</p>`}
+ ${pub>1e-6?`<p class="muted">Halka açık payı Borsa ekranından geri alabilirsin.</p>`:''}</div>`;}
 function myShares(i){return S.hold[i]||0;}
 function trade(i,qty){const r=S.rivals[i],pr=sharePrice(r);qty=Math.round(+qty||0);if(!qty)return;
  if(qty>0){qty=Math.min(qty,Math.floor(Math.max(0,S.cash)/(pr*(1+COMM))),r.shares-myShares(i));if(qty<=0){toast('Nakit yetmiyor.');return;}
@@ -1759,12 +1804,12 @@ function trade(i,qty){const r=S.rivals[i],pr=sharePrice(r);qty=Math.round(+qty||
  else{qty=Math.min(-qty,myShares(i));if(qty<=0)return;const v=qty*pr*(1-COMM);S.cash+=v;S.hold[i]=myShares(i)-qty;addLog(`📈 ${r.name}: ${fmt(qty)} hisse satıldı (${tl(v)}).`);}
  render();}
 function monthDividends(){let d=0;S.rivals.forEach((r,i)=>{const h=myShares(i);if(!h)return;const ctrl=h/r.shares>=0.5;d+=h*sharePrice(r)*(ctrl?DIV*2:DIV)*(r.g>0?1:0.3);});
- const myVal=Math.max(0,companyValue()-portfolio());const out=S.ipo*myVal*DIV*0.5;
+ const myVal=Math.max(0,companyValue()-portfolio());const out=S.ipo*myVal*DIV*0.5;for(const p of partners())p.div+=p.frac*myVal*DIV*0.5;
  if(d){S.cash+=d;addL('temettu',d);}if(out){S.cash-=out;addL('temettu',-out);}}
 function ipo(frac){frac=clamp(+frac||0,0,0.49-S.ipo);if(frac<=0){toast('En fazla %49 halka arz edebilirsin.');return;}
  const v=Math.max(0,companyValue()-portfolio())*frac*0.9;if(v<=0){toast('Şirket değerin halka arz için yeterli değil.');return;}
  S.ipo+=frac;S.cash+=v;addLog(`🔔 Halka arz! Şirketinin %${fmt(frac*100)}'i satıldı, kasaya ${tl(v)} girdi.`,'good');toast(`🔔 Halka arz tamamlandı: ${tl(v)}`);render();}
-function buyback(frac){frac=clamp(+frac||0,0,S.ipo);if(frac<=0)return;const c=Math.max(0,companyValue()-portfolio())*frac*1.05;if(S.cash<c){toast('Nakit yetmiyor.');return;}
+function buyback(frac){frac=clamp(+frac||0,0,pubFrac());if(frac<=0)return;const c=Math.max(0,companyValue()-portfolio())*frac*1.05;if(S.cash<c){toast('Nakit yetmiyor.');return;}
  S.ipo-=frac;S.cash-=c;addLog(`Halktaki hisselerin %${fmt(frac*100)}'i geri alındı (${tl(c)}).`);render();}
 function spark(h){if(!h||h.length<2)return '';const mn=Math.min(...h),mx=Math.max(...h),w=110,ht=26;
  const pts=h.map((v,i)=>`${(i/(h.length-1)*w).toFixed(1)},${(ht-(v-mn)/((mx-mn)||1)*ht).toFixed(1)}`).join(' ');
@@ -1810,7 +1855,7 @@ const QUESTS=[
 function checkQuests(){if(S.day%5===0)checkBadges();konkDay();for(const q of QUESTS){if(S.quests[q.id])continue;if(q.c()){S.quests[q.id]=S.day;S.cash+=q.r;
  const t=`🎯 Hedef tamamlandı: ${q.t}${q.r?` · Ödül: ${tl(q.r)}`:''}`;addLog(t,'good');toast(t);}}}
 const SCALES=[[0,'🧺 Esnaf / tüccar'],[1e7,'🏭 Sanayici'],[2e8,'🏢 Holding'],[2e9,'🌍 Küresel şirket']];
-const scaleOf=v=>SCALES.filter(x=>v>=x[0]).pop();
+const scaleOf=v=>SCALES.filter(x=>v>=x[0]).pop()||SCALES[0];
 const nBld=g=>S.buildings.filter(b=>b.buildLeft===0&&(!g||grp(b)===g)).length;
 const BADGES=[
  {id:'b1',i:'🏪',t:'İlk dükkân',h:'İlk mağazanı aç',c:()=>nBld('mag')>=1},
