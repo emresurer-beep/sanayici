@@ -187,19 +187,20 @@ const BTYPES={
  otel5:{group:'otl',name:'Tatil köyü / lüks otel (5 yıldız)',short:'5★ Tatil Köyü',cost:700000000,daily:1900000,days:110},
  butik:{group:'otl',name:'Butik otel',short:'Butik Otel',cost:40000000,daily:110000,days:40},
  yazlik:{group:'otl',name:'Yazlık apart / tatil sitesi (kiralık daireler)',short:'Yazlık Apart',cost:50000000,daily:95000,days:45},
+ sube:{group:'fin',name:'Banka şubesi (kendi bankan için)',short:'Banka Şubesi',cost:8000000,daily:10000,days:20},
  lojistik:{group:'loj',name:'Lojistik merkezi (tır filosu)',short:'Lojistik Merkezi',cost:4000000,daily:4000,days:12},
 };
 const ICONS={tarla:'🚜',hayvan:'🐄',bahce:'🌳',maden:'⛏️',kuyu:'🛢️',orman:'🌲',tas:'🪨',gida:'🍽️',tekstil:'🧵',metal:'🏗️',kimya:'🧪',mobilyaf:'🪚',elektronik:'🔬',otomotiv:'🚘',kuyumf:'💎',
- bakkal:'🏪',super:'🛒',giyim:'👗',elekm:'💻',evm:'🏠',hobim:'✏️',kuyumcu:'💍',galeri:'🚙',avm:'🏬',online:'🌐',depo:'📦',lojistik:'🚚',otel3:'🏨',otel4:'🏨',otel5:'🏝️',butik:'🏡',yazlik:'🏖️',
+ bakkal:'🏪',super:'🛒',giyim:'👗',elekm:'💻',evm:'🏠',hobim:'✏️',kuyumcu:'💍',galeri:'🚙',avm:'🏬',online:'🌐',depo:'📦',lojistik:'🚚',sube:'🏛️',otel3:'🏨',otel4:'🏨',otel5:'🏝️',butik:'🏡',yazlik:'🏖️',
  bugday:'🌾',arpa:'🌱',misir:'🌽',pamuk:'☁️',pancar:'🍠',aycicegi:'🌻',domates:'🍅',cay:'🍃',sut:'🥛',et:'🥩',yumurta:'🥚',tavuk:'🐔',yun:'🐑',
  zeytin:'🫒',uzum:'🍇',narenciye:'🍊',findik:'🌰',fistik:'🥜',demir:'🪨',komur:'⚫',bakir:'🟠',boksit:'🟤',silis:'⏳',altin:'🪙',petrol:'🛢️',kereste:'🪵',mermer:'🏛️',
  un:'🥡',seker:'🍬',kumas:'🧵',yunip:'🧶',celik:'🔩',aluminyum:'🔘',bakirtel:'🔌',plastik:'🧴',cam:'🪟',kagit:'📄',devre:'💾',motor:'⚙️',
  ekmek:'🍞',makarna:'🍝',biskuvi:'🍪',cikolata:'🍫',peynir:'🧀',yogurt:'🥣',sucuk:'🌭',pakettavuk:'🍗',koliyumurta:'🍳',salca:'🥫',meyvesuyu:'🧃',pekmez:'🍯',zeytinyagi:'🍶',aycicekyagi:'🧈',paketcay:'🍵',baklava:'🥮',
  tisort:'👕',kot:'👖',kazak:'🧥',hali:'🧿',mobilya:'🛋️',tezgah:'🧱',camesya:'🥂',oyuncak:'🧸',defter:'📓',bisiklet:'🚲',buzdolabi:'🧊',tv:'📺',telefon:'📱',otomobil:'🚗',bilezik:'💍'};
-const GROUPS={ham:'Hammadde tesisleri',fab:'Fabrikalar',mag:'Mağazalar',dep:'Depolar',loj:'Lojistik',otl:'Oteller ve turizm'};
+const GROUPS={ham:'Hammadde tesisleri',fab:'Fabrikalar',mag:'Mağazalar',dep:'Depolar',loj:'Lojistik',otl:'Oteller ve turizm',fin:'Finans'};
 // tesis başına çalışan sayısı (seviye 1)
 const EMP={tarla:12,hayvan:15,bahce:12,maden:40,kuyu:25,orman:15,tas:25,gida:60,tekstil:80,metal:90,kimya:60,mobilyaf:40,elektronik:150,otomotiv:800,kuyumf:20,
- bakkal:4,super:20,giyim:6,elekm:8,evm:8,hobim:4,kuyumcu:3,galeri:10,avm:60,online:25,depo:10,lojistik:40,otel3:40,otel4:90,otel5:220,butik:15,yazlik:8};
+ bakkal:4,super:20,giyim:6,elekm:8,evm:8,hobim:4,kuyumcu:3,galeri:10,avm:60,online:25,depo:10,lojistik:40,sube:12,otel3:40,otel4:90,otel5:220,butik:15,yazlik:8};
 const CATS={gida:'Gıda',giyim:'Giyim',ev:'Ev ve mobilya',elektronik:'Elektronik',hobi:'Kırtasiye ve oyuncak',kuyum:'Kuyum',oto:'Otomobil'};
 
 // ======================= ÜRÜNLER =======================
@@ -284,6 +285,54 @@ function monthStr(day){const y=2027+Math.floor(day/360),m=Math.floor((day%360)/3
 const grp=b=>BTYPES[b.type].group;
 const isStore=b=>grp(b)==='mag';
 const isHotel=b=>grp(b)==='otl';
+// ======================= FİNANS: BANKA ve PORTFÖY YÖNETİMİ =======================
+const BANK_VAL=3e8,BANK_CAP=1.5e8,BANK_FEE=1e7,BANK_DAYS=60,BANK_OPEX=2.5e6,PF_VAL=8e7,PF_CAP=3e7,PF_FEE=3e6,PF_DAYS=45,PF_OPEX=5e5,FUND_OPEX=1e5,FUND_SETUP=1e6;
+const POL={temkinli:{n:'🛡️ Temkinli',d:0.7,r:0.0015,h:'Sadece sağlam şirketlere kredi: az talep, az batık.'},normal:{n:'⚖️ Normal',d:1,r:0.003,h:'Dengeli.'},agresif:{n:'🔥 Agresif',d:1.45,r:0.008,h:'Herkese kredi: çok talep, çok batık. Kriz gelirse yanarsın.'}};
+const FUNDT={hisse:{n:'📈 Hisse senedi fonu',h:'Borsadaki şirketlerin hisselerine yatırır. Getirisi borsaya bağlı, inişli çıkışlı.'},para:{n:'💵 Para piyasası fonu',h:'Mevduat ve bonolara yatırır. Getirisi faize yakın, risksiz ve sakin.'},altin:{n:'🪙 Altın fonu',h:'Altına yatırır. Kur ve dünya altın fiyatıyla oynar.'},karma:{n:'🔀 Karma fon',h:'Yarısı hisse, yarısı para piyasası.'}};
+const mktLoanR=()=>loanRate()+0.004, mktDepR=()=>Math.max(0.003,loanRate()-0.01);
+function initFin(){if(!S.bank)S.bank={status:'yok'};if(!S.pf)S.pf={status:'yok'};if(S.ownLoan==null)S.ownLoan=0;}
+const bankR=()=>{const K=S.bank;return K.E+K.D-K.L-S.ownLoan;};
+const ownLoanMax=()=>Math.max(0,Math.min(S.bank.E*0.25-S.ownLoan,bankR()-S.bank.D*0.1));
+function bankApply(name){const cpi=S.econ.cpi,cap=BANK_CAP*cpi,fee=BANK_FEE*cpi;if(S.cash<cap+fee||companyValue()<BANK_VAL*cpi){toast('Şartlar sağlanmıyor.');return;}
+ S.cash-=cap+fee;addL('isletme',fee);S.bank={status:'basvuru',left:BANK_DAYS,name:(name||'Bankam').trim(),E:cap,D:0,L:0,rD:mktDepR(),rL:mktLoanR(),auto:true,pol:'normal',rep:50,syr:1,hist:[],warn:0};
+ news(`📝 ${S.bank.name} için BDDK'ya banka kuruluş başvurusu yapıldı. Sermaye: ${tl(cap)}.`,'');render();}
+function pfApply(){const cpi=S.econ.cpi,cap=PF_CAP*cpi,fee=PF_FEE*cpi;if(S.cash<cap+fee)return;S.cash-=cap+fee;addL('isletme',fee);S.pf={status:'basvuru',left:PF_DAYS,E:cap,funds:[],an:0,idx:null,au:null};news(`📝 Portföy yönetim şirketi için SPK'ya başvuru yapıldı.`,'');render();}
+function finDay(){const K=S.bank,F=S.pf;
+ if(K.status==='basvuru'&&--K.left<=0){K.status='aktif';news(`🏛️ BDDK, ${K.name} için faaliyet izni verdi! Artık mevduat toplayıp kredi verebilirsin. Şube açarak büyü.`,'good',null,true);}
+ if(F.status==='basvuru'&&--F.left<=0){F.status='aktif';news(`📊 SPK portföy yönetim şirketine izin verdi. İlk yatırım fonunu kurabilirsin.`,'good',null,true);}}
+function bankCap(x){const K=S.bank;x=+x||0;if(x>0){x=Math.min(x,Math.max(0,S.cash));K.E+=x;S.cash-=x;}else{x=Math.min(-x,K.E-BANK_CAP*S.econ.cpi,Math.max(0,bankR()-K.D*0.1));if(x<=0||(K.E-x)/Math.max(1,K.L+S.ownLoan)<0.12){toast('BDDK izin vermiyor: asgari sermaye ya da %12 sermaye yeterliliği korunmalı.');return;}K.E-=x;S.cash+=x;}render();}
+function bankClose(){const K=S.bank;if(!confirm('Banka kapatılsın mı? Krediler %95 değerinden tahsil edilir, mevduatlar geri ödenir.'))return;
+ S.cash-=S.ownLoan;const v=K.E-0.05*K.L;S.cash+=v;S.ownLoan=0;for(const b of S.buildings.filter(b=>b.type==='sube'))removeBuilding(b);news(`🏛️ ${K.name} kapatıldı. Kasaya ${tl(v)} döndü.`,'warn');S.bank={status:'yok'};render();}
+function ownLoan(x){const K=S.bank;x=+x||0;if(x>0){x=Math.min(x,ownLoanMax());if(x<=0){toast('Bankanın grup kredisi limiti dolu.');return;}S.ownLoan+=x;S.cash+=x;}else{x=Math.min(-x,S.ownLoan,Math.max(0,S.cash));S.ownLoan-=x;S.cash-=x;}render();}
+function bankMonth(){const K=S.bank;if(K.status!=='aktif')return;const cpi=S.econ.cpi;
+ if(K.auto){K.rD=mktDepR();K.rL=mktLoanR();}
+ const br=S.buildings.filter(b=>b.type==='sube'&&b.buildLeft===0);
+ const pot=0.4+br.reduce((a,b)=>{const c=cityById(b.city);return a+c.pop*c.wealth*(1+0.5*(b.level-1));},0);
+ const depT=pot*15e6*cpi*clamp(Math.pow(K.rD/mktDepR(),3),0.2,3)*(0.6+0.8*K.rep/100)*(K.syr<0.08?0.7:1);
+ K.D+=(depT-K.D)*0.3;
+ const P=POL[K.pol];const demT=pot*18e6*cpi*clamp(Math.pow(mktLoanR()/Math.max(0.001,K.rL),3),0.2,3)*P.d;
+ const lendable=Math.max(0,K.E+K.D*0.9-S.ownLoan);K.L+=(Math.min(demT,lendable)-K.L)*0.25;if(K.L>lendable)K.L=lendable;
+ const stress=1+Math.max(0,S.econ.infl-0.02)*20;const def=K.L*P.r*stress*rnd(0.6,1.5);K.L-=def;
+ const R=bankR();const ii=K.L*K.rL,ie=K.D*K.rD,ir=Math.max(0,R)*loanRate()*0.9-Math.max(0,-R)*odRate(),fee=K.D*0.001,own=S.ownLoan*K.rL,opex=BANK_OPEX*cpi;
+ const net=ii-ie+ir+fee+own-def-opex;S.cash+=net-own;addL('finans',net);if(own>0)addL('faiz',own);
+ K.syr=K.E/Math.max(1,K.L+S.ownLoan);
+ const tgt=clamp(55+(K.syr>=0.12?10:-25)-(K.L>0&&def/K.L>0.012?15:0)+(R<0?-20:0)+clamp(net/opex*3,-10,10),0,100);K.rep=clamp(K.rep+(tgt-K.rep)*0.3,0,100);
+ K.hist.push({ay:monthStr(S.day-1),D:K.D,L:K.L,ii,ie,def,net});if(K.hist.length>36)K.hist.shift();
+ if(K.syr<0.12){K.warn++;news(`⚠️ BDDK uyardı: ${K.name} sermaye yeterlilik oranı %${fmt(K.syr*100)}. Sermaye ekle ya da kredi büyümesini yavaşlat!${K.warn>=3?' Son uyarı!':''}`,'bad',null,true);
+  if(K.warn>=4){news(`🚫 BDDK, ${K.name} bankasının lisansını iptal etti! Banka TMSF'ye devredildi, sermayenin yarısı kayboldu.`,'bad',null,true);const v=K.E*0.5-0.1*K.L;S.cash+=v-S.ownLoan;S.ownLoan=0;for(const b of S.buildings.filter(b=>b.type==='sube'))removeBuilding(b);S.bank={status:'yok'};}}
+ else K.warn=0;
+ if(R<0&&S.bank.status==='aktif')news(`💧 ${K.name} likidite sıkıntısında: Merkez Bankası'ndan pahalı borç aldı. Krediyi azalt ya da sermaye ekle.`,'bad');}
+function fundNew(name,ty){const c=FUND_SETUP*S.econ.cpi;if(S.cash<c){toast('Nakit yetmiyor.');return;}S.cash-=c;addL('isletme',c);S.pf.funds.push({name:(name||'Fon').trim(),ty,aum:0,fee:1.5,ret:[],bench:[],flow:0});news(`📊 Yeni yatırım fonu kuruldu: ${name}.`,'good');render();}
+function fundsMonth(){const F=S.pf;if(F.status!=='aktif')return;const cpi=S.econ.cpi;
+ const idx=S.rivals.reduce((a,r)=>a+sharePrice(r),0)/S.rivals.length,au=worldTL('altin');const rh=F.idx?idx/F.idx-1:0,ra=F.au?au/F.au-1:0;F.idx=idx;F.au=au;
+ const rp=loanRate()*0.85;const base={hisse:rh,para:rp,altin:ra,karma:(rh+rp)/2};
+ const br=S.buildings.filter(b=>b.type==='sube'&&b.buildLeft===0).length;let inc=0;
+ for(const x of F.funds){const b=base[x.ty];const alpha=(x.ty==='hisse'||x.ty==='karma')?(F.an*0.002+rnd(-0.008,0.008)*(1-0.2*F.an))*(x.ty==='karma'?0.5:1):0;
+  const r=b+alpha-x.fee/100/12;const bench=b-0.015/12;x.ret.push(r);x.bench.push(bench);if(x.ret.length>36){x.ret.shift();x.bench.shift();}
+  inc+=x.aum*x.fee/100/12;x.aum*=1+r;
+  const n=Math.min(6,x.ret.length),ex=n?x.ret.slice(-n).reduce((a,v,i)=>a+v-x.bench.slice(-n)[i],0)/n:0;
+  const flow=Math.max(-x.aum*0.2,x.aum*(0.01+1.5*ex)+1e7*cpi*(1+br*0.4)*Math.pow(1.5/x.fee,1.2)*(x.ty==='para'?1.3:1));x.flow=flow;x.aum=Math.max(0,x.aum+flow);}
+ const opex=(PF_OPEX+FUND_OPEX*F.funds.length+F.an*4e5)*cpi,net=inc-opex;S.cash+=net;addL('finans',net);F.last={inc,opex,net};}
 // ======================= TURİZM =======================
 const HOTEL={otel3:{star:'3★',rooms:100,ref:3000,q:45},otel4:{star:'4★',rooms:180,ref:4500,q:60},otel5:{star:'5★',rooms:350,ref:9000,q:75},butik:{star:'Butik',rooms:20,ref:6000,q:70},yazlik:{star:'Apart',rooms:40,ref:3500,q:50,self:1,unit:'daire'}};
 const MENU={ekmek:1,peynir:0.15,yogurt:0.3,meyvesuyu:0.5,pakettavuk:0.3,salca:0.05,aycicekyagi:0.05,paketcay:0.03,baklava:0.05};
@@ -357,8 +406,8 @@ const newSt=()=>({uret:0,satAdet:0,gelir:0,ic:0,alim:0,icAlim:0,nakliye:0,isletm
 const newStats=()=>({d:newSt(),m:newSt(),lm:newSt(),t:newSt()});
 function add(b,f,v){for(const k of ['d','m','t'])b.st[k][f]+=v;}
 const profit=s=>s.gelir+s.ic-s.alim-s.icAlim-s.nakliye-s.isletme;
-function newLedger(){return {perakende:0,toptan:0,turizm:0,ihracat:0,tesvik:0,alim:0,nakliye:0,isletme:0,faiz:0,arge:0,temettu:0,kdv:0,kv:0,yatirim:0,satisTesis:0};}
-const netOf=x=>x.perakende+x.toptan+(x.turizm||0)+(x.ihracat||0)+(x.tesvik||0)-x.alim-x.nakliye-x.isletme-(x.faiz||0)-(x.arge||0)+(x.temettu||0)-(x.kdv||0)-(x.kv||0);
+function newLedger(){return {perakende:0,toptan:0,turizm:0,finans:0,ihracat:0,tesvik:0,alim:0,nakliye:0,isletme:0,faiz:0,arge:0,temettu:0,kdv:0,kv:0,yatirim:0,satisTesis:0};}
+const netOf=x=>x.perakende+x.toptan+(x.turizm||0)+(x.finans||0)+(x.ihracat||0)+(x.tesvik||0)-x.alim-x.nakliye-x.isletme-(x.faiz||0)-(x.arge||0)+(x.temettu||0)-(x.kdv||0)-(x.kv||0);
 function addL(f,v){S.ledger[f]+=v;S.total[f]+=v;}
 function addP(p,f,v){const X=S.prod[p]||(S.prod[p]={m:{u:0,s:0,g:0},t:{u:0,s:0,g:0}});X.m[f]+=v;X.t[f]+=v;}
 
@@ -370,7 +419,7 @@ function newGame(company,capital){
  for(const p in PRODUCTS){const P=PRODUCTS[p];market[p]=P.tier===2?P.base*0.8:P.base;}
  for(const c of CITIES){comp[c.id]={};for(const p in PRODUCTS){if(PRODUCTS[p].tier===2)comp[c.id][p]={price:PRODUCTS[p].base*rnd(0.95,1.12),q:Math.round(rnd(38,58))};}}
  S={v:2,company:company||'Yeni Şirket A.Ş.',startCash:capital,cash:capital,day:0,buildings:[],nextId:1,market,comp,ledger:newLedger(),total:newLedger(),history:[],log:[],mstats:{},prod:{},slot:null,loan:0,events:[],quests:{},rivals:makeRivals(capital),tech:{},research:[],hold:{},ipo:0};
- initEcon();initNews();initTour();
+ initEcon();initNews();initTour();initFin();
  addLog(`${S.company} kuruldu. Başlangıç sermayesi ${tl(capital)}.`);
 }
 function initEcon(){
@@ -495,13 +544,13 @@ function tick(){
   else if(!b.warn&&invQty(b,p)>PRODUCTS[p].cap*b.level*15)b.warn='Ürün depoda birikiyor: alıcı bul ya da toptan satışı aç';}
  // 6) işletme giderleri (maaş, enerji, bakım)
  for(const b of live){const c=dailyCost(b);S.cash-=c;addL('isletme',c);add(b,'isletme',c);if(b.strike>0&&--b.strike===0){b.mor=Math.max(b.mor,45);addLog(`${b.name}: grev sona erdi, çalışanlar işbaşı yaptı.`,'good');}}
- researchDay();rivalsDay();newsDay();
+ researchDay();rivalsDay();newsDay();finDay();
  S.day++;
  checkQuests();
  if(S.day%30===0)monthEnd();
 }
 function monthEnd(){
- monthFinance();monthDividends();monthTaxes();
+ monthFinance();bankMonth();fundsMonth();monthDividends();monthTaxes();
  const L=S.ledger;const net=netOf(L);
  S.history.unshift({ay:monthStr(S.day-1),...L,net,nakit:S.cash});if(S.history.length>60)S.history.length=60;
  addLog(`${monthStr(S.day-1)} kapandı. Faaliyet kârı: ${tl(net)} · Nakit: ${tl(S.cash)}`,net>=0?'good':'bad');
@@ -521,6 +570,7 @@ function monthEnd(){
 // ======================= İŞLEMLER =======================
 function build(type,city,product){
  const cpn=couponFor(type,city);const cost=buildCost(type,city)*(cpn?0.5:1);if(S.cash<cost){toast('Yeterli nakit yok.');return;}
+ if(type==='sube'&&S.bank.status!=='aktif'){toast('Banka şubesi açmak için önce 🏛️ Finans sekmesinden banka lisansı almalısın.');return;}
  if(BTYPES[type].group==='otl'&&!hotelOK(type,city)){toast('Bu şehirde bu tür turizm tesisi kurulamaz.');return;}
  if(cpn){S.coupons=S.coupons.filter(x=>x!==cpn);addLog(`🎁 ${cityById(city).name} Belediyesi arsa desteği kullanıldı: inşaat %50 ucuz.`,'good');}
  S.cash-=cost;addL('yatirim',cost);
@@ -561,7 +611,7 @@ function askSlotName(){setSpeed(0);
  <button class="b" onclick="const n=$('#slotName').value.trim();if(n){S.slot=n;saveTo(n);folderBackup(true);closeModal();}">Kaydet</button> <button class="b2" onclick="closeModal()">Vazgeç</button>`);}
 function loadSlot(name){const o=readSlots();if(!o[name])return;S=o[name].data;migrate();if(name!==AUTO)S.slot=name;closeModal();setSpeed(0);go('ozet');toast(`"${name}" yüklendi.`);}
 function deleteSlot(name){if(!confirm(`"${name}" kaydı silinsin mi?`))return;const o=readSlots();delete o[name];writeSlots(o);showSaves();}
-function migrate(){initEcon();initNews();initTour();for(const k of ['ihracat','tesvik','kdv','kv','turizm']){S.total[k]=S.total[k]||0;S.ledger[k]=S.ledger[k]||0;}for(const b of S.buildings){if(b.wageMult==null)b.wageMult=1;if(b.mor==null)b.mor=65;b.strike=b.strike||0;b.sellTo=b.sellTo||'toptan';}S.tech=S.tech||{};S.research=S.research||[];S.hold=S.hold||{};S.ipo=S.ipo||0;for(const r of S.rivals)r.shares=r.shares||1e6;for(const k of ['arge','temettu']){S.total[k]=S.total[k]||0;S.ledger[k]=S.ledger[k]||0;}S.loan=S.loan||0;S.events=S.events||[];S.quests=S.quests||{};S.rivals=S.rivals||makeRivals(S.startCash||1e7);S.total.faiz=S.total.faiz||0;S.ledger.faiz=S.ledger.faiz||0;for(const b of S.buildings){b.st=b.st||newStats();b.lastSold=b.lastSold||{};if(b.rate==null)b.rate=1;}S.prod=S.prod||{};S.total=S.total||newLedger();}
+function migrate(){initEcon();initNews();initTour();initFin();for(const k of ['ihracat','tesvik','kdv','kv','turizm','finans']){S.total[k]=S.total[k]||0;S.ledger[k]=S.ledger[k]||0;}for(const b of S.buildings){if(b.wageMult==null)b.wageMult=1;if(b.mor==null)b.mor=65;b.strike=b.strike||0;b.sellTo=b.sellTo||'toptan';}S.tech=S.tech||{};S.research=S.research||[];S.hold=S.hold||{};S.ipo=S.ipo||0;for(const r of S.rivals)r.shares=r.shares||1e6;for(const k of ['arge','temettu']){S.total[k]=S.total[k]||0;S.ledger[k]=S.ledger[k]||0;}S.loan=S.loan||0;S.events=S.events||[];S.quests=S.quests||{};S.rivals=S.rivals||makeRivals(S.startCash||1e7);S.total.faiz=S.total.faiz||0;S.ledger.faiz=S.ledger.faiz||0;for(const b of S.buildings){b.st=b.st||newStats();b.lastSold=b.lastSold||{};if(b.rate==null)b.rate=1;}S.prod=S.prod||{};S.total=S.total||newLedger();}
 
 // --- Oyun klasörüne yedek (Chrome / Edge) ---
 let dirHandle=null;
@@ -617,7 +667,7 @@ function modal(h){$('#modal').innerHTML=`<div class="modal"><div class="card">${
 function closeModal(){$('#modal').innerHTML='';}
 
 // ======================= ARAYÜZ =======================
-const TABS=[['ozet','Özet'],['gundem','📰 Gündem'],['hedef','🎯 Hedefler'],['tesisler','Tesislerim'],['insa','İnşa Et'],['urunrap','Ürün Raporu'],['sehirler','Şehirler'],['arastirma','🔎 Pazar Araştırması'],['pazar','Toptan Pazar'],['rapor','Şirket Raporu'],['ekonomi','🌍 Ekonomi ve Vergi'],['dis','🚢 Dış Ticaret'],['personel','👷 Personel'],['lojistik','🚚 Lojistik'],['turizm','🏨 Turizm'],['banka','🏦 Banka'],['borsa','📈 Borsa'],['arge','🔬 Ar-Ge'],['siralama','🏆 Sıralama'],['urunler','Ürünler'],['yardim','Nasıl Oynanır']];
+const TABS=[['ozet','Özet'],['gundem','📰 Gündem'],['hedef','🎯 Hedefler'],['tesisler','Tesislerim'],['insa','İnşa Et'],['urunrap','Ürün Raporu'],['sehirler','Şehirler'],['arastirma','🔎 Pazar Araştırması'],['pazar','Toptan Pazar'],['rapor','Şirket Raporu'],['ekonomi','🌍 Ekonomi ve Vergi'],['dis','🚢 Dış Ticaret'],['personel','👷 Personel'],['lojistik','🚚 Lojistik'],['finans','🏛️ Finans Şirketlerim'],['turizm','🏨 Turizm'],['banka','🏦 Banka'],['borsa','📈 Borsa'],['arge','🔬 Ar-Ge'],['siralama','🏆 Sıralama'],['urunler','Ürünler'],['yardim','Nasıl Oynanır']];
 function go(v,arg){view=v;viewArg=arg;render();window.scrollTo(0,0);}
 function render(fromTick){
  if(!S)return;
@@ -721,6 +771,7 @@ tesis(id){
  }
  if(isHotel(b)){h+=hotelView(b);}
  else if(isDepot(b)){h+=depotView(b);}
+ else if(grp(b)==='fin'){const c=cityById(b.city);h+=`<div class="card"><h3>🏛️ Banka şubesi</h3><p>Bu şube ${c.name} halkından mevduat toplar ve şehirdeki şirketlere kredi verir. Şehrin nüfusu ve refahı arttıkça şube daha çok para toplar; seviye yükseltince kapasitesi %50 artar. Şubeler ayrıca yatırım fonlarını müşterilere satar (fonlarına para girişi artar).</p><p><a onclick="go('finans')">🏛️ Finans Şirketlerim →</a></p></div>`;}
  else if(grp(b)==='loj'){const cov=CITIES.filter(c=>km(b.city,c.id)<=LOG_R).map(c=>c.name);
   h+=`<div class="card"><h3>🚚 Tır filosu</h3><p>Bu lojistik merkezi, <b>${LOG_R} km</b> çevresinden çıkan ya da oraya giden tüm taşımalarında nakliyeyi <b>%${fmt((0.25+0.05*b.level)*100)}</b> ucuzlatır (seviye arttıkça indirim büyür, en fazla %50).</p><p>Kapsadığı şehirler: ${cov.join(', ')}</p><p class="muted">Ayrıntılar 🚚 Lojistik sekmesinde.</p></div>`;}
  else if(!isStore(b)){
@@ -763,6 +814,7 @@ insa(){
  if(T.group==='dep')info=`Kapasite: ${fmt(30000)} ağırlık birimi (seviye başına). Tarla, maden ve fabrikalarının ürünlerini buraya gönderebilir, mağazaların da buradan mal çekebilir. Toptan pazardan mal alıp depolayabilir, fiyat yükselince satabilirsin.`;
  if(T.group==='otl'){if(!TOUR[city])info+=`<b class="bad">${cityById(city).name} bir turizm şehri değil. Turizm şehirleri: ${Object.keys(TOUR).map(c=>cityById(c).name).join(', ')}.</b>`;else if(!hotelOK(t,city))info+='<b class="bad">Yazlık apart sadece deniz kıyısı şehirlerde kurulur (Antalya, Muğla, İzmir, Balıkesir, Mersin).</b>';
   else{const H=HOTEL[t],m=curMonth();info+=`${hRooms({type:t,level:1})} ${H.unit||'oda'}, ${SEASON_N[TOUR[city].s]}. Bu şehirde ${H.star} gecelik ortalama fiyat ~${tl(hRef(t,city))}. Şu anki ortalama doluluk %${fmt(mktOcc(city)*100)}.<br>Aylık doluluk: ${SEASON[TOUR[city].s].map((x,i)=>`${AYLAR[i].slice(0,3)} %${fmt(x*100)}`).join(' · ')}${H.self?'':'<br>Misafirlere kahvaltı ve yemek verilir: mutfak malzemesini pazardan ya da kendi gıda tesislerinden alırsın.'}`;}}
+ if(T.group==='fin')info+=S.bank.status==='aktif'?`Şube, bu şehirden mevduat toplar ve şirketlere kredi verir (potansiyel: nüfus × refah). Büyük ve zengin şehirler daha çok para getirir.`:'<b class="bad">Önce 🏛️ Finans sekmesinden banka lisansı almalısın.</b>';
  if(T.group==='loj')info=`Kendi tır filon. ${LOG_R} km çevresinden çıkan ya da gelen tüm taşımalarında nakliye %30 ucuzlar (seviye başına +%5, en fazla %50).`;
  if(T.group==='mag')info=`${T.slots} ürün rafı.${T.online?' <b>Tüm Türkiye\'ye kargo ile satar.</b>':''} Satabileceği ürünler: ${T.cats.map(k=>CATS[k]).join(', ')}. Raf kapasitesi çarpanı ×${T.mult}.`;
  const grpSel=Object.entries(GROUPS).map(([g,n])=>`<optgroup label="${n}">${Object.entries(BTYPES).filter(([k,B])=>B.group===g).map(([k,B])=>`<option value="${k}" ${k===t?'selected':''}>${B.name}</option>`).join('')}</optgroup>`).join('');
@@ -805,8 +857,8 @@ pazar(){
 },
 rapor(){
  const L=S.ledger,T=S.total;const net=netOf;
- const r=(ay,x,cls='')=>`<tr class="${cls}"><td>${ay}</td><td class="n">${tl(x.perakende)}</td><td class="n">${tl(x.toptan)}</td><td class="n">${tl(x.turizm||0)}</td><td class="n">${tl(x.ihracat||0)}</td><td class="n">${tl(x.tesvik||0)}</td><td class="n">${tl(x.alim)}</td><td class="n">${tl(x.nakliye)}</td><td class="n">${tl(x.isletme)}</td><td class="n">${tl(x.faiz||0)}</td><td class="n">${tl(x.arge||0)}</td><td class="n">${tlc(x.temettu||0)}</td><td class="n">${tl(x.kdv||0)}</td><td class="n">${tl(x.kv||0)}</td><td class="n">${tlc(net(x))}</td><td class="n">${tl(x.yatirim)}</td><td class="n">${tl(x.satisTesis||0)}</td></tr>`;
- return `<div class="card"><h2>Şirket kâr / zarar raporu</h2><div class="scroll"><table><tr><th>Ay</th><th class="n">Perakende satış</th><th class="n">Toptan satış</th><th class="n">Turizm</th><th class="n">İhracat</th><th class="n">İhracat desteği</th><th class="n">Mal alımı</th><th class="n">Nakliye</th><th class="n">Maaş, işletme, reklam</th><th class="n">Banka faizi</th><th class="n">Ar-Ge</th><th class="n">Temettü (±)</th><th class="n">KDV</th><th class="n">Kurumlar vergisi</th><th class="n">Net kâr</th><th class="n">Yatırım harcaması</th><th class="n">Tesis satışı</th></tr>
+ const r=(ay,x,cls='')=>`<tr class="${cls}"><td>${ay}</td><td class="n">${tl(x.perakende)}</td><td class="n">${tl(x.toptan)}</td><td class="n">${tl(x.turizm||0)}</td><td class="n">${tlc(x.finans||0)}</td><td class="n">${tl(x.ihracat||0)}</td><td class="n">${tl(x.tesvik||0)}</td><td class="n">${tl(x.alim)}</td><td class="n">${tl(x.nakliye)}</td><td class="n">${tl(x.isletme)}</td><td class="n">${tl(x.faiz||0)}</td><td class="n">${tl(x.arge||0)}</td><td class="n">${tlc(x.temettu||0)}</td><td class="n">${tl(x.kdv||0)}</td><td class="n">${tl(x.kv||0)}</td><td class="n">${tlc(net(x))}</td><td class="n">${tl(x.yatirim)}</td><td class="n">${tl(x.satisTesis||0)}</td></tr>`;
+ return `<div class="card"><h2>Şirket kâr / zarar raporu</h2><div class="scroll"><table><tr><th>Ay</th><th class="n">Perakende satış</th><th class="n">Toptan satış</th><th class="n">Turizm</th><th class="n">Finans (net)</th><th class="n">İhracat</th><th class="n">İhracat desteği</th><th class="n">Mal alımı</th><th class="n">Nakliye</th><th class="n">Maaş, işletme, reklam</th><th class="n">Banka faizi</th><th class="n">Ar-Ge</th><th class="n">Temettü (±)</th><th class="n">KDV</th><th class="n">Kurumlar vergisi</th><th class="n">Net kâr</th><th class="n">Yatırım harcaması</th><th class="n">Tesis satışı</th></tr>
  ${r(monthStr(S.day)+' (devam ediyor)',L)}${S.history.map(h=>r(h.ay,h)).join('')}${r('BAŞINDAN BERİ TOPLAM',T,'tot')}</table></div>
  <p class="muted">Net kâr vergiler düşüldükten sonraki kârdır. Yatırım harcamaları (inşaat, yükseltme) ve tesis satışları dahil değildir. Mağaza satışları KDV dahildir, ödenen KDV ayrı sütunda görünür.</p></div>`;
 },
@@ -824,6 +876,39 @@ borsa(){
  <p>Halka arz et: <select id="ipoF">${[0.05,0.1,0.2,0.3,0.49].filter(f=>f<=0.49-S.ipo+1e-9).map(f=>`<option value="${f}">%${f*100} (yaklaşık ${tl(myVal*f*0.9)})</option>`).join('')}</select> <button class="b" onclick="ipo($('#ipoF').value)" ${S.ipo>=0.49?'disabled':''}>Halka arz et</button>
  ${S.ipo>0?`&nbsp; Geri al: <select id="bbF">${[0.05,0.1,0.2,S.ipo].filter((f,i,a)=>f<=S.ipo+1e-9&&a.indexOf(f)===i).map(f=>`<option value="${f}">%${fmt(f*100)} (${tl(myVal*f*1.05)})</option>`).join('')}</select> <button class="b2" onclick="buyback($('#bbF').value)">Geri al</button>`:''}</p>
  <p class="muted">Halka arz, kredi gibi faizsiz büyük para getirir. Karşılığında her ay halktaki hisselere değerin %${DIV*50}'i kadar temettü ödersin. En fazla %49 satabilirsin, kontrol hep sende kalır.</p></div>`;
+},
+finans(){const K=S.bank,F=S.pf,cpi=S.econ.cpi;
+ let h=`<div class="card"><h2>🏛️ Kendi bankan</h2>`;
+ if(K.status==='yok'){const ok=companyValue()>=BANK_VAL*cpi,cap=BANK_CAP*cpi,fee=BANK_FEE*cpi;
+  h+=`<p>Bir banka kurarak halktan <b>mevduat</b> toplar, şirketlere <b>kredi</b> verirsin. Kazancın kredi faizi ile mevduat faizi arasındaki farktır. Ama batık kredi riski, BDDK sermaye kuralları ve müşteri güveni var.</p>
+  <p><b>BDDK lisans şartları:</b></p><ul><li>Şirket değerin en az ${tl(BANK_VAL*cpi)} olmalı ${ok?'✅':'❌ (şu an '+tl(companyValue())+')'}</li><li>Asgari sermaye ${tl(cap)} bankaya konur (kasandan çıkar, şirket değerinde kalır) ${S.cash>=cap+fee?'✅':'❌'}</li><li>Lisans başvuru ücreti ${tl(fee)}, inceleme süresi ${BANK_DAYS} gün</li></ul>
+  <p>Banka adı: <input id="bkN" value="${esc(S.company.replace(/ A\.Ş\.$/,'')+' Bank')}" style="width:240px"> <button class="b" ${ok&&S.cash>=cap+fee?'':'disabled'} onclick="bankApply($('#bkN').value)">BDDK'ya başvur</button></p>`;}
+ else if(K.status==='basvuru')h+=`<p>📝 <b>${esc(K.name)}</b> için BDDK incelemesi sürüyor: ${K.left} gün kaldı.</p>`;
+ else{const br=S.buildings.filter(b=>b.type==='sube');const Rq=bankR(),last=K.hist[K.hist.length-1];
+  h+=`<p><b>${esc(K.name)}</b> · İtibar ${fmt(K.rep)}/100 · Sermaye yeterlilik oranı: <b class="${K.syr<0.12?'bad':'good'}">%${fmt(K.syr*100)}</b> <span class="muted">(BDDK en az %12 ister, %8'in altı tehlike)</span></p>
+  <div class="grid"><div class="card"><div class="muted">Toplanan mevduat</div><div class="big">${tl(K.D)}</div></div><div class="card"><div class="muted">Verilen krediler</div><div class="big">${tl(K.L)}</div></div><div class="card"><div class="muted">Sermaye</div><div class="big">${tl(K.E)}</div></div><div class="card"><div class="muted">Likit para (kasa + MB)</div><div class="big ${Rq<0?'bad':''}">${tl(Rq)}</div></div><div class="card"><div class="muted">Geçen ay net kâr</div><div class="big">${last?tlc(last.net):'—'}</div>${last?`<div class="muted">batık kredi ${tl(last.def)}</div>`:''}</div></div>
+  <p>Mevduat faizin (aylık): <input type="number" step="0.05" min="0" value="${(K.rD*100).toFixed(2)}" onchange="S.bank.rD=Math.max(0,+this.value/100);render()"> % <span class="muted">(piyasa %${(mktDepR()*100).toFixed(2)})</span> &nbsp;
+  Kredi faizin (aylık): <input type="number" step="0.05" min="0" value="${(K.rL*100).toFixed(2)}" onchange="S.bank.rL=Math.max(0,+this.value/100);render()"> % <span class="muted">(piyasa %${(mktLoanR()*100).toFixed(2)})</span>
+  <label style="display:inline;color:var(--ink)"><input type="checkbox" ${K.auto?'checked':''} onchange="S.bank.auto=this.checked;render()"> Faizleri her ay piyasaya göre ayarla</label></p>
+  <p>Kredi politikası: ${Object.entries(POL).map(([k,x])=>`<button class="${K.pol===k?'b':'b2'}" onclick="S.bank.pol='${k}';render()">${x.n}</button>`).join(' ')} <span class="muted">${POL[K.pol].h}</span></p>
+  <p>Sermaye: <input id="bkE" type="number" step="1000000" min="0" value="10000000"> ₺ <button class="b2" onclick="bankCap(+$('#bkE').value)">Sermaye ekle</button> <button class="b2" onclick="bankCap(-$('#bkE').value)">Sermaye çek</button> <button class="b2 red" style="float:right;color:#fff" onclick="bankClose()">Bankayı kapat</button></p>
+  <h3>Şubeler (${br.length})</h3>${br.map(b=>`<span class="pill">${esc(b.name)}${b.buildLeft>0?' (inşaatta)':''}</span>`).join(' ')||'<span class="muted">Henüz şuben yok, sadece genel müdürlükten küçük bir müşteri kitlesine hizmet veriyorsun.</span>'} <a onclick="go('insa',{t:'sube',c:'ist'})">Şube aç →</a>
+  <p class="muted">Mevduat şube sayına, şehirlerin nüfus ve refahına, faizinin piyasaya göre cazibesine ve itibarına bağlıdır. Kredi talebi faizin ucuzsa artar. Toplanan mevduatın %10'unu karşılık olarak tutmak zorundasın. Enflasyon yükselirse batık krediler artar. Kredi politikasını "Agresif" yaparsan daha çok kredi verirsin ama batıklar da artar. Banka kârı her ay şirketine aktarılır. Genel müdürlük gideri aylık ${tl(BANK_OPEX*cpi)}.</p>
+  ${K.hist.length?`<h3>Son aylar</h3><div class="scroll"><table><tr><th>Ay</th><th class="n">Mevduat</th><th class="n">Kredi</th><th class="n">Faiz geliri</th><th class="n">Mevduat faizi gideri</th><th class="n">Batık kredi</th><th class="n">Net kâr</th></tr>${K.hist.slice(-12).reverse().map(x=>`<tr><td>${x.ay}</td><td class="n">${tl(x.D)}</td><td class="n">${tl(x.L)}</td><td class="n">${tl(x.ii)}</td><td class="n">${tl(x.ie)}</td><td class="n">${tl(x.def)}</td><td class="n">${tlc(x.net)}</td></tr>`).join('')}</table></div>`:''}`;}
+ h+=`</div><div class="card"><h2>📊 Portföy yönetim şirketi (yatırım fonları)</h2>`;
+ if(F.status==='yok'){const ok=companyValue()>=PF_VAL*cpi,cap=PF_CAP*cpi,fee=PF_FEE*cpi;
+  h+=`<p>Yatırım fonları kurup halkın parasını yönetirsin. Kazancın, yönettiğin paranın yıllık yüzdesi olarak aldığın <b>yönetim ücretidir</b>. Fonun iyi getiri sağlarsa yatırımcı para yatırır, kötü giderse parasını çeker.</p>
+  <p><b>SPK lisans şartları:</b> şirket değeri en az ${tl(PF_VAL*cpi)} ${ok?'✅':'❌'}, sermaye ${tl(cap)}, başvuru ücreti ${tl(fee)}, inceleme ${PF_DAYS} gün.</p>
+  <p><button class="b" ${ok&&S.cash>=cap+fee?'':'disabled'} onclick="pfApply()">SPK'ya başvur</button></p>`;}
+ else if(F.status==='basvuru')h+=`<p>📝 SPK incelemesi sürüyor: ${F.left} gün kaldı.</p>`;
+ else{const tot=F.funds.reduce((a,x)=>a+x.aum,0);
+  h+=`<p>Yönetilen toplam para: <b>${tl(tot)}</b> · Analist ekibi: <b>${['yok','küçük','orta','güçlü'][F.an]}</b> ${F.an<3?`<button class="b2" onclick="S.pf.an++;render()">Ekibi büyüt (aylık +${tl(4e5*cpi)})</button>`:''} ${F.an>0?`<button class="b2" onclick="S.pf.an--;render()">Küçült</button>`:''} <span class="muted">Güçlü analistler hisse ve karma fonlarda piyasadan iyi getiri şansını artırır.</span></p>
+  ${F.funds.length?`<div class="scroll"><table><tr><th>Fon</th><th>Tür</th><th class="n">Büyüklük</th><th class="n">Geçen ay getiri</th><th class="n">Son 12 ay</th><th class="n">Rakip fonlar (12 ay)</th><th class="n">Geçen ay para girişi</th><th class="n">Yıllık ücret %</th><th class="n">Aylık ücret gelirin</th></tr>
+  ${F.funds.map((x,i)=>{const r12=x.ret.slice(-12).reduce((a,r)=>a*(1+r),1)-1,b12=x.bench.slice(-12).reduce((a,r)=>a*(1+r),1)-1;return `<tr><td><b>${esc(x.name)}</b></td><td>${FUNDT[x.ty].n}</td><td class="n">${tl(x.aum)}</td><td class="n">${x.ret.length?((x.ret[x.ret.length-1]*100).toFixed(1)+'%'):'—'}</td><td class="n ${r12>=b12?'good':'bad'}">%${(r12*100).toFixed(1)}</td><td class="n">%${(b12*100).toFixed(1)}</td><td class="n">${tlc(x.flow||0)}</td>
+   <td class="n"><input type="number" step="0.25" min="0.25" max="4" value="${x.fee}" style="width:70px" onchange="S.pf.funds[${i}].fee=clamp(+this.value||1.5,0.25,4);render()"></td><td class="n">${tl(x.aum*x.fee/100/12)}</td></tr>`;}).join('')}</table></div>`:'<p class="muted">Henüz fonun yok.</p>'}
+  <p>Yeni fon: <input id="fnN" value="${esc(S.company.replace(/ A\.Ş\.$/,''))} ${['Hisse','Para Piyasası','Altın','Karma'][F.funds.length%4]} Fonu" style="width:240px"> <select id="fnT">${Object.entries(FUNDT).map(([k,x])=>`<option value="${k}">${x.n}</option>`).join('')}</select> <button class="b" onclick="fundNew($('#fnN').value,$('#fnT').value)">Fon kur (${tl(FUND_SETUP*cpi)})</button></p>
+  <p class="muted">${Object.values(FUNDT).map(x=>`<b>${x.n}:</b> ${x.h}`).join('<br>')}<br>Ücreti yüksek tutarsan gelir artar ama yatırımcı daha az gelir. Banka şubelerin varsa fonlarını müşterilere satar, para girişi artar. Sabit gider: aylık ${tl(PF_OPEX*cpi)} + fon başına ${tl(FUND_OPEX*cpi)}.</p>`;}
+ return h+'</div>';
 },
 turizm(){const m=curMonth();const my=S.buildings.filter(isHotel);
  return `<div class="card"><h2>🏨 Turizm</h2><p>Bu ay: <b>${AYLAR[m]}</b> · Dolar etkisi: yabancı turist ×${foreignF().toFixed(2)} ${foreignF()>1.02?'<span class="good">(Türkiye ucuz, turist çok)</span>':foreignF()<0.98?'<span class="bad">(Türkiye pahalı, turist az)</span>':''}</p>
@@ -932,11 +1017,13 @@ hedef(){
  ${QUESTS.map(q=>`<tr><td>${S.quests[q.id]!=null?'✅':'⬜'}</td><td><b>${q.t}</b>${S.quests[q.id]!=null?`<br><span class="muted">${dateStr(S.quests[q.id])}</span>`:''}</td><td class="muted">${q.h}</td><td class="n">${q.r?tl(q.r):'🏆'}</td></tr>`).join('')}</table></div>`;
 },
 banka(){
- const lim=loanLimit();
+ const lim=loanLimit();const K=S.bank;
  return `<div class="card" style="max-width:700px"><h2>🏦 Banka</h2>
  <p>Kredi borcun: <b>${tl(S.loan)}</b> · Kredi limitin: <b>${tl(lim)}</b> · Aylık faiz: <b>%${(loanRate()*100).toFixed(1)}</b> (her ay sonu ödenir: ${tl(S.loan*loanRate())})</p>
  <p>Kredi çek: <input id="lnT" type="number" min="0" step="100000" value="${Math.max(0,Math.round(Math.min(1e6,lim-S.loan)))}"> ₺ <button class="b" onclick="takeLoan($('#lnT').value)">Çek</button>
  &nbsp; Borç öde: <input id="lnR" type="number" min="0" step="100000" value="${Math.round(Math.min(S.loan,Math.max(0,S.cash)))}"> ₺ <button class="b2" onclick="repayLoan($('#lnR').value)">Öde</button></p>
+ ${K.status==='aktif'?`<h3>🏛️ Kendi bankandan kredi</h3><p>Grup içi borcun: <b>${tl(S.ownLoan)}</b> · Kullanabileceğin: ${tl(ownLoanMax())} · Faiz: senin bankanın kredi faizi (aylık %${(K.rL*100).toFixed(1)}). Ödediğin faiz kendi bankana gider, grup içinde kalır.</p>
+ <p><input id="olT" type="number" min="0" step="100000" value="${Math.round(Math.min(1e7,ownLoanMax()))}"> ₺ <button class="b" onclick="ownLoan(+$('#olT').value)">Çek</button> <button class="b2" onclick="ownLoan(-$('#olT').value)">Öde</button> <span class="muted">BDDK kuralı: bir banka kendi grubuna sermayesinin en fazla %25'i kadar kredi verebilir.</span></p>`:''}
  <p class="muted">Limit, şirket değerinin %60'ı kadardır (en az 2 milyon ₺). Nakit eksiye düşerse banka otomatik ek hesap açar ama aylık faizi %${(odRate()*100).toFixed(1)}'dir. Faiz oranı Merkez Bankası politikasına göre enflasyonla birlikte değişir. Kredi, kârlı bir tesisi erken kurmak için iyi bir araçtır; zarar eden tesise kredi yatırmak ise batmanın en hızlı yoludur.</p></div>`;
 },
 siralama(){
@@ -956,6 +1043,7 @@ yardim(){
  <p><b>Amaç:</b> Şirketini büyütüp en zengin sanayici olmak. Şimdilik serbest oyun var; hedefli senaryolar sonraki sürümlerde gelecek.</p>
  <h3>İlk adımlar</h3><p>Özet sayfasındaki <b>🚀 Hızlı başlangıç</b> düğmesi İstanbul'da bir market açar ve raflarını toptan pazardan doldurur. Sonra <b>🎯 Hedefler</b>'i takip et: her hedef sana yol gösterir ve tamamlayınca ödül parası verir. Zarar eden bir tesis olursa sayfasındaki <b>💡 Danışman</b> kutusu nedenini söyler.</p>
  <h3>Banka, olaylar, rakipler</h3><p><b>🏦 Banka</b> sekmesinden kredi çekip erken büyüyebilirsin (aylık %2 faiz). Her ay <b>📰 Gündem</b>'e bayram, kuraklık, petrol krizi gibi olaylar düşer: talep ve fiyatlar değişir, fırsatı yakala. Rakip şirketler şehirlerde indirim ve kalite kampanyaları yapar. <b>🏆 Sıralama</b>'da Türkiye'nin en değerli şirketleri arasında kaçıncı olduğunu görürsün. Mağazalarda <b>📣 reklam</b> vererek müşteri çekebilirsin.</p>
+ <h3>🏛️ Finans şirketleri</h3><p>Şirketin büyüyünce <b>kendi bankanı</b> kurabilirsin (BDDK lisansı ve asgari sermaye gerekir): mevduat ve kredi faizlerini, kredi politikasını sen belirlersin, şube açarak büyürsün. Sermaye yeterlilik oranına dikkat: %12'nin altında kalırsan BDDK uyarır, sonunda lisansı iptal eder. Kendi şirketine de kredi verebilirsin. <b>Portföy yönetim şirketi</b> kurarak hisse, para piyasası, altın ve karma fonlar açar, yönettiğin paradan ücret alırsın.</p>
  <h3>🏨 Turizm</h3><p>Turizm şehirlerinde otel, butik otel, 5 yıldızlı tatil köyü ya da deniz kıyısında yazlık apart kurabilirsin. Gecelik fiyatı sen belirlersin. Doluluk sezona, fiyatına, kalitene, itibarına ve dolar kuruna bağlıdır: deniz şehirleri yazın dolar, kışın boşalır. Otel mutfağına kendi gıda ürünlerini gönderirsen hem ucuzlar hem kalite artar. 🏨 Turizm sekmesinde tüm şehirlerin sezonlarını görürsün.</p>
  <h3>📰 Gündem</h3><p>Her gün yeni haberler çıkar: şehir festivalleri, fuarlar, hava olayları, akımlar, hammadde krizleri, dünya fiyatları, gümrük ve vergi kararları, akaryakıt ve enerji zamları, rakip hamleleri, söylentiler. Her haberin altında hangi ürünü, hangi şehri, yüzde kaç ve kaç gün etkilediği yazar. Ara sıra sana <b>teklifler</b> gelir: devlet ihalesi, yurt dışı sipariş, tesisine satın alma teklifi, yatırımcı, belediye arsası, reklam filmi, iş kazası. Kabul ya da ret senin kararın.</p>
  <h3>🔎 Nereden başlamalı?</h3><p><b>🔎 Pazar Araştırması</b> sekmesi her şehirde her ürünü toptan kaça alıp tüketiciye kaça satabileceğini, ne kadar satılacağını, aylık tahmini kârı ve mağazanın kaç ayda kendini çıkaracağını gösterir. Önce oradan kârlı bir mağaza fikri bul, para kazanınca fabrikaya geç.</p>
@@ -1236,7 +1324,7 @@ function rivalsDay(){for(const r of S.rivals){r.value*=1+r.g/30+rnd(-0.012,0.012
  if(Math.random()<0.01){const r=S.rivals[Math.floor(Math.random()*S.rivals.length)];const up=Math.random()<0.5;r.value*=up?1.12:0.88;news(`📈 Borsa: ${r.name} hisseleri ${up?'%12 yükseldi (güçlü bilanço açıkladı)':'%12 düştü (kâr uyarısı verdi)'}.`,'warn');}}
 const sharePrice=r=>r.value/r.shares;
 const portfolio=()=>S.rivals.reduce((a,r,i)=>a+(S.hold[i]||0)*sharePrice(r),0);
-function companyValue(){return portfolio()+S.cash+S.buildings.reduce((s,b)=>s+b.invested*0.5+Object.entries(b.inv).reduce((a,[p,I])=>a+I.qty*sellPrice(p,I.q),0),0)-S.loan;}
+function companyValue(){return portfolio()+S.cash+(S.bank&&S.bank.status!=='yok'?S.bank.E:0)+(S.pf&&S.pf.status!=='yok'?S.pf.E:0)-(S.ownLoan||0)+S.buildings.reduce((s,b)=>s+b.invested*0.5+Object.entries(b.inv).reduce((a,[p,I])=>a+I.qty*sellPrice(p,I.q),0),0)-S.loan;}
 // ======================= BANKA =======================
 const loanRate=()=>clamp(S.econ.infl+0.006,0.012,0.07), odRate=()=>loanRate()*2;
 const loanLimit=()=>Math.max(2e6,(companyValue()+S.loan)*0.6);
@@ -1288,6 +1376,8 @@ const QUESTS=[
  {id:'qf',t:'Lojistik merkezi kur',h:'İnşa Et → Lojistik merkezi. 350 km çevresindeki taşımaları ucuzlatır.',c:()=>anyB(b=>b.type==='lojistik'),r:500000},
  {id:'qe',t:'Teşvik bölgesinde (4, 5 ya da 6. bölge) tesis kur',h:'🌍 Ekonomi sekmesinde teşvik bölgelerini gör. Erzurum, Batman, Sivas, Afyon, Artvin vergi ve SGK indirimi sağlar.',c:()=>anyB(b=>reg(b.city)>=4),r:1000000},
  {id:'qh',t:'İlk otelini aç',h:'İnşa Et → Oteller. Antalya ya da Muğla\'da yazlık apart ya da 3 yıldızlı otel iyi bir başlangıçtır. Yazın çok kazandırır.',c:()=>anyB(isHotel),r:2000000},
+ {id:'qi',t:'Kendi bankanı kur',h:'🏛️ Finans Şirketlerim sekmesinden BDDK\'ya başvur. Şirket değeri ve sermaye şartı var.',c:()=>S.bank.status==='aktif',r:20000000},
+ {id:'qj',t:'Bir yatırım fonu kur',h:'🏛️ Finans Şirketlerim → Portföy yönetim şirketi. SPK lisansı al, sonra fon kur.',c:()=>S.pf.status==='aktif'&&S.pf.funds.length>0,r:5000000},
  {id:'q9',t:'Ayda 1 milyon ₺ net kâr et',h:'Tesislerini yükselt, reklam ver, yeni şehirlere açıl.',c:()=>S.history[0]&&S.history[0].net>=1e6,r:3000000},
  {id:'q10',t:'Şirket değerin 50 milyon ₺ olsun',h:'Şirket değeri = nakit + tesisler + stok − kredi borcu.',c:()=>companyValue()>=5e7,r:5000000},
  {id:'qa',t:'İlk Ar-Ge projeni tamamla',h:'🔬 Ar-Ge sekmesinde ürettiğin bir ürünü araştır.',c:()=>Object.keys(S.tech).length>0,r:1000000},
@@ -1309,7 +1399,7 @@ function quickStart(){const b=build('bakkal','ist');if(!b)return;
 // ======================= DANIŞMAN =======================
 function diagnose(b){const out=[];if(b.buildLeft>0)return ['İnşaat sürüyor, bitince çalışmaya başlayacak.'];
  if(b.strike>0)out.push('✊ Çalışanlar grevde! Personel kutusundan uzlaş ya da maaşları artır.');else if(b.mor<40)out.push(`Çalışanların morali düşük (${fmt(b.mor)}). Maaşı artır ya da prim ver, yoksa grev çıkabilir.`);
- if(isDepot(b)||grp(b)==='loj')return out;
+ if(isDepot(b)||grp(b)==='loj'||grp(b)==='fin')return out;
  if(isHotel(b)){const cE=hCompPrice(b),pE=hPrice(b),cp=hcomp(b);if(mktOcc(b.city)<0.3)out.push('Sezon dışındasın: şehre az turist geliyor. Bu aylar zarar normaldir, yaz/sezon kârıyla kapanır. Fiyatı biraz düşürmek doluluğu artırabilir.');
   if(pE>cE*1.1)out.push(`Fiyatın (${tl(pE)}) rakiplerden %${fmt((pE/cE-1)*100)} pahalı.`);if(hQuality(b)<cp.q-5)out.push(`Kaliten (${fmt(hQuality(b))}) rakiplerden (${fmt(cp.q)}) düşük. Tesisi yükselt, personel moralini ve mutfağı iyileştir.`);
   if((b.foodF??1)<0.95)out.push('Mutfakta malzeme eksik. Mutfak tablosundan kaynakları kontrol et.');if((b.rep??50)<40)out.push('İtibarın düşük: misafirler memnun kalmıyor. Fiyat/kalite dengesini düzelt.');return out;}
