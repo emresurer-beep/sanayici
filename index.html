@@ -182,11 +182,11 @@ const BTYPES={
  avm:{group:'mag',name:'Büyük mağaza (AVM)',short:'AVM Mağazası',cost:25000000,daily:25000,days:40,cats:['gida','giyim','elektronik','ev','hobi','kuyum'],slots:12,mult:2,attr:1.3},
  online:{group:'mag',name:'Online mağaza (e-ticaret, tüm Türkiye)',short:'Online Mağaza',cost:3000000,daily:4000,days:15,cats:['gida','giyim','elektronik','ev','hobi','kuyum'],slots:8,mult:2,attr:0.6,online:true},
  depo:{group:'dep',name:'Ana depo',short:'Ana Depo',cost:1500000,daily:1500,days:10},
- otel3:{group:'otl',name:'Şehir oteli (3 yıldız)',short:'3★ Otel',cost:55000000,daily:120000,days:60},
+ otel3:{group:'otl',name:'Şehir oteli (3 yıldız)',short:'3★ Otel',cost:70000000,daily:120000,days:60},
  otel4:{group:'otl',name:'Otel (4 yıldız)',short:'4★ Otel',cost:150000000,daily:486000,days:80},
  otel5:{group:'otl',name:'Tatil köyü / lüks otel (5 yıldız)',short:'5★ Tatil Köyü',cost:700000000,daily:1900000,days:110},
- butik:{group:'otl',name:'Butik otel',short:'Butik Otel',cost:40000000,daily:110000,days:40},
- yazlik:{group:'otl',name:'Yazlık apart / tatil sitesi (kiralık daireler)',short:'Yazlık Apart',cost:50000000,daily:95000,days:45},
+ butik:{group:'otl',name:'Butik otel',short:'Butik Otel',cost:40000000,daily:55000,days:40},
+ yazlik:{group:'otl',name:'Yazlık apart / tatil sitesi (kiralık daireler)',short:'Yazlık Apart',cost:45000000,daily:55000,days:45},
  sube:{group:'fin',name:'Banka şubesi (kendi bankan için)',short:'Banka Şubesi',cost:8000000,daily:10000,days:20},
  lojistik:{group:'loj',name:'Lojistik merkezi (tır filosu)',short:'Lojistik Merkezi',cost:4000000,daily:4000,days:12},
 };
@@ -334,13 +334,13 @@ function fundsMonth(){const F=S.pf;if(F.status!=='aktif')return;const cpi=S.econ
   const flow=Math.max(-x.aum*0.2,x.aum*(0.01+1.5*ex)+1e7*cpi*(1+br*0.4)*Math.pow(1.5/x.fee,1.2)*(x.ty==='para'?1.3:1));x.flow=flow;x.aum=Math.max(0,x.aum+flow);}
  const opex=(PF_OPEX+FUND_OPEX*F.funds.length+F.an*4e5)*cpi,net=inc-opex;S.cash+=net;addL('finans',net);F.last={inc,opex,net};}
 // ======================= TURİZM =======================
-const HOTEL={otel3:{star:'3★',rooms:100,ref:3000,q:45},otel4:{star:'4★',rooms:180,ref:4500,q:60},otel5:{star:'5★',rooms:350,ref:9000,q:75},butik:{star:'Butik',rooms:20,ref:6000,q:70},yazlik:{star:'Apart',rooms:40,ref:3500,q:50,self:1,unit:'daire'}};
+const HOTEL={otel3:{star:'3★',rooms:100,ref:3000,q:45},otel4:{star:'4★',rooms:180,ref:4500,q:60},otel5:{star:'5★',rooms:350,ref:9000,q:75},butik:{star:'Butik',rooms:20,ref:6500,q:70},yazlik:{star:'Apart',rooms:40,ref:3500,q:50,self:1,unit:'daire'}};
 const MENU={ekmek:1,peynir:0.15,yogurt:0.3,meyvesuyu:0.5,pakettavuk:0.3,salca:0.05,aycicekyagi:0.05,paketcay:0.03,baklava:0.05};
 const SEASON={deniz:[.15,.15,.25,.4,.65,.88,.97,.97,.8,.5,.2,.15],sehir:[.55,.55,.65,.7,.75,.75,.7,.7,.75,.8,.65,.6],is:[.55,.6,.65,.65,.65,.5,.45,.45,.6,.65,.65,.55],
  kap:[.35,.35,.55,.8,.85,.7,.7,.7,.85,.85,.5,.4],yayla:[.2,.2,.25,.35,.5,.8,.9,.9,.6,.35,.2,.25],kayak:[.85,.85,.6,.3,.3,.35,.4,.4,.3,.3,.4,.75],termal:[.6,.55,.5,.5,.5,.5,.55,.55,.5,.55,.6,.65]};
 const SEASON_N={deniz:'🏖️ Deniz, kum, güneş (yaz)',sehir:'🏙️ Şehir ve kültür (tüm yıl)',is:'💼 İş turizmi',kap:'🎈 Kapadokya (bahar ve sonbahar)',yayla:'⛰️ Yayla (yaz)',kayak:'⛷️ Kayak (kış)',termal:'♨️ Termal (tüm yıl)'};
-const TOUR={ant:{p:1.0,s:'deniz'},mug:{p:1.15,s:'deniz'},izm:{p:0.95,s:'deniz'},bal:{p:0.8,s:'deniz'},mer:{p:0.75,s:'deniz'},ist:{p:1.3,s:'sehir'},ank:{p:0.9,s:'is'},nev:{p:1.1,s:'kap'},
- trb:{p:0.85,s:'yayla'},riz:{p:0.85,s:'yayla'},art:{p:0.75,s:'yayla'},erz:{p:0.9,s:'kayak'},brs:{p:0.85,s:'kayak'},den:{p:0.8,s:'termal'},afy:{p:0.8,s:'termal'}};
+const TOUR={ant:{p:1.0,s:'deniz'},mug:{p:1.0,s:'deniz'},izm:{p:0.95,s:'deniz'},bal:{p:0.8,s:'deniz'},mer:{p:0.75,s:'deniz'},ist:{p:1.1,s:'sehir'},ank:{p:0.9,s:'is'},nev:{p:0.8,s:'kap'},
+ trb:{p:0.85,s:'yayla'},riz:{p:0.85,s:'yayla'},art:{p:0.75,s:'yayla'},erz:{p:0.7,s:'kayak'},brs:{p:0.85,s:'kayak'},den:{p:0.8,s:'termal'},afy:{p:0.8,s:'termal'}};
 const hotelOK=(t,city)=>!!TOUR[city]&&(t!=='yazlik'||TOUR[city].s==='deniz');
 const curMonth=()=>Math.floor((S.day%360)/30);
 const hRooms=b=>Math.round(HOTEL[b.type].rooms*(1+0.5*(b.level-1)));
@@ -353,11 +353,12 @@ const hPrice=b=>b.price*(b.seasonal!==false?seasF(b.city,curMonth()):1);
 const hcomp=(b)=>S.hcomp[b.city][b.type];
 const hCompPrice=b=>hcomp(b).price*seasF(b.city,curMonth());
 function hQuality(b){const H=HOTEL[b.type];return clamp(H.q+4*(b.level-1)+((b.mor??65)-50)/5+(H.self?0:(b.foodF??1)*((b.foodQ??50)-50)/5-(1-(b.foodF??1))*20),5,100);}
+const softOcc=x=>x<=0.8?Math.max(0,x):Math.min(1,0.8+0.2*(1-Math.exp(-(x-0.8)/0.2)));
 function hotelsDay(live){
  for(const b of live.filter(isHotel)){if(b.strike>0){b.lastOcc=0;continue;}const H=HOTEL[b.type],rooms=hRooms(b),cp=hcomp(b);
   const pE=hPrice(b),cE=hCompPrice(b),q=hQuality(b);
   const a=Math.pow(q/50,1.5)*Math.pow(cE/Math.max(1,pE),2.5)*(0.7+0.6*(b.rep??50)/100)*adMult(b)*workMult(b),ac=Math.pow(cp.q/50,1.5);
-  const occ=clamp(mktOcc(b.city)*Math.pow(a/ac,0.7),0,1);const sold=Math.round(rooms*occ*10)/10;b.lastOcc=occ;
+  const occ=softOcc(mktOcc(b.city)*Math.pow(a/ac,0.7));const sold=Math.round(rooms*occ*10)/10;b.lastOcc=occ;
   // mutfak
   if(!H.self){const guests=sold*2;let fs=0,fqs=0,fw=0;
    for(const [i,per] of Object.entries(MENU)){const need=guests*per;const g=takeInv(b,i,need);fs+=need>0?g.qty/need:1;fqs+=g.q*g.qty;fw+=g.qty;}
@@ -365,7 +366,7 @@ function hotelsDay(live){
    const exp=rooms*Math.max(occ,0.3)*2*3;for(const [i,per] of Object.entries(MENU)){const need=exp*per-invQty(b,i);if(need>0)pull(b,i,need,b.sources[i]);}}
   const rev=sold*pE;S.cash+=rev;S.tax.out+=rev*0.1/1.1;addL('turizm',rev);add(b,'gelir',rev);add(b,'satAdet',sold);
   const vc=sold*pE*0.1*fxM('e');S.cash-=vc;addL('isletme',vc);add(b,'isletme',vc);
-  const sat=clamp(50+(q-cp.q)-60*(pE/cE-1),0,100);b.satS=(b.satS||0)+sat;b.satN=(b.satN||0)+1;
+  const sat=clamp(50+(q-cp.q)*2-60*(pE/cE-1),0,100);b.satS=(b.satS||0)+sat;b.satN=(b.satN||0)+1;
   if(occ<0.25&&!b.warn)b.warn=mktOcc(b.city)<0.3?'Sezon dışı: şehirde turist az':'Doluluk düşük: fiyat, kalite ya da itibarını gözden geçir';}
 }
 function hotelsMonth(){const inf=1+S.econ.infl;
