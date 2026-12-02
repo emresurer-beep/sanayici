@@ -547,7 +547,7 @@ const reg=c=>REGION[c]||1;
 function costParts(type,city,level,prod,rate,wm,strike,staff){const base=BTYPES[type].daily*DAILY_MULT*(prod&&PRODUCTS[prod].dcm||1)*level*(BTYPES[type].group==='mag'?0.3+0.7*cityById(city).land:0.8+0.2*cityById(city).land)*(prod?0.4+0.6*(rate??1):1);
  const per=strike>0?0:(BTYPES[type].group==='hiz'?svcStaffCost(type,staff)/30:base*0.6)*(isAbC(city)?cityById(city).wf*fxIdx(city):S.econ.wage)*(wm??1)*(1-SGK_DES[reg(city)])*fxM('s');const oth=base*0.4*fxIdx(city)*(osbOK(type,city)?0.85:1)*fxM('e')*selfEff();return {per,oth};}
 const bCost=b=>costParts(b.type,b.city,b.level,b.product,b.rate,b.wageMult,b.strike,b.staff?b.staff:undefined);
-const dailyCost=b=>{const c=bCost(b);return (b.ad||0)+c.per+c.oth+(isDepot(b)?depotUsed(b)*STORE_FEE*S.econ.cpi:0);};
+const dailyCost=b=>{const c=bCost(b);return (b.ad||0)+c.per+othAdj(b,c.oth)+(isDepot(b)?depotUsed(b)*STORE_FEE*S.econ.cpi:0);};
 const emp=b=>grp(b)==='hiz'?(b.staff||0)+(b.ymmN||0):Math.round((EMP[b.type]||10)*b.level);
 const workMult=b=>b.strike>0?0:0.85+0.3*(b.mor??65)/100;
 const isDepot=b=>grp(b)==='dep';
@@ -663,15 +663,16 @@ function tick(){shipDay();adsDay();
   if(b.buildLeft>0){b.buildLeft--;if(b.buildLeft===0)addLog(`${b.name} inşaatı tamamlandı ve çalışmaya başladı.`,'good');return false;}
   return true;});
  for(const b of live){b.warn=b.strike>0?`✊ Grev sürüyor (${b.strike} gün kaldı)`:'';b.st.d=newSt();b.lastSold={};b._cap={};b._c0={};b._ad={};}
+ facDay(live);
  // 1) hammadde
  for(const b of live.filter(b=>grp(b)==='ham')){
-  const P=prodOf(b),r=rich(b.city,b.product);const n=P.cap*b.level*r*(b.rate??1)*techCap(b.product)*workMult(b);if(n<=0)continue;
+  const P=prodOf(b),r=rich(b.city,b.product);const n=P.cap*b.level*r*(b.rate??1)*techCap(b.product)*workMult(b)*wearM(b);if(n<=0)continue;
   addInv(b,b.product,n,clamp(ownQ(b)+(r-1)*20+techQ(b.product),10,100),dailyCost(b)/n);add(b,'uret',n);addP(b.product,'u',n);pushToDepot(b);}
  // 2) fabrikalar (ara mamulden tüketim malına doğru)
  const depth=p=>{const P=PRODUCTS[p];if(!P.rec)return 0;return 1+Math.max(...Object.keys(P.rec).map(depth));};
  const facs=live.filter(b=>grp(b)==='fab'&&b.product).sort((a,c)=>depth(a.product)-depth(c.product));
  for(const b of facs){
-  const P=prodOf(b),cap=P.cap*b.level*(b.rate??1)*techCap(b.product)*workMult(b);if(cap<=0)continue;
+  const P=prodOf(b),cap=P.cap*b.level*(b.rate??1)*techCap(b.product)*workMult(b)*wearM(b);if(cap<=0)continue;
   for(const i in P.rec){const need=cap*P.rec[i]*3,have=invQty(b,i);if(have<need)pull(b,i,need-have,b.sources[i]);}
   let units=cap;for(const i in P.rec)units=Math.min(units,invQty(b,i)/P.rec[i]);
   if(units<=cap*0.001){if(!b.warn)b.warn='Girdi yok, üretim durdu';continue;}
@@ -1120,7 +1121,7 @@ tesisler(){
   return `<tr><td>${BTYPES[b.type].icon} <a onclick="go('tesis',${b.id})">${esc(b.name)}</a></td><td>${BTYPES[b.type].short}</td><td>${cityById(b.city).name}</td><td class="n">${b.level}</td><td>${bDesc(b)}</td>
   <td class="n">${b.product?fmt1(s.uret):'—'}</td><td class="n">${fmt1(s.satAdet)}</td><td class="n">${avg?tl2(avg):'—'}</td><td class="n">${tl(sales)}</td><td class="n">${tl(cost)}</td><td class="n">${tlc(profit(s))}</td><td class="n">${tlc(k)}</td><td class="n">${tl(b.invested)}</td><td>${bStatus(b)}</td></tr>`;}).join('');
  const tsales=tot.gelir+tot.ic,tcost=tot.alim+tot.icAlim+tot.nakliye+tot.isletme+tot.kdv;
- return `<div class="card"><h2>Tesislerim</h2>
+ return riskCard()+`<div class="card"><h2>Tesislerim</h2>
  <span class="seg">${[['all','Hepsi'],...Object.entries(GROUPS)].map(([k,n])=>`<button class="${grpFilter===k?'on':''}" onclick="grpFilter='${k}';render()">${n}</button>`).join('')}</span>
  ${periodSeg()}
  <div class="scroll"><table><tr><th>Ad</th><th>Tür</th><th>Şehir</th><th class="n">Sev.</th><th>Ürün</th><th class="n">Üretim</th><th class="n">Satılan adet</th><th class="n">Ort. satış fiyatı</th><th class="n">Satış geliri</th><th class="n">Toplam gider</th><th class="n">Kâr / zarar (${PERIODS[period].toLowerCase()})</th><th class="n">Kümülatif kâr</th><th class="n">Yatırım</th><th>Durum</th></tr>${rows}
@@ -1142,6 +1143,7 @@ tesis(id){
   <p>Maaş politikası: <select onchange="setWage(${b.id},this.value)">${WAGES.map(([v,n])=>`<option value="${v}" ${Math.abs((b.wageMult||1)-v)<0.001?'selected':''}>${n}</option>`).join('')}${WAGES.some(w=>Math.abs((b.wageMult||1)-w[0])<0.001)?'':`<option selected>Piyasanın %${fmt(b.wageMult*100)}'i</option>`}</select>
   <button class="b2" onclick="giveBonus(${b.id})">🎁 Prim ver (${tl(cp.per*15)}, moral +15)</button></p>
   <p class="muted">Moral yüksekse çalışanlar daha verimli çalışır (üretim ve mağaza satışları artar). Enflasyon maaşları eritir; asgari ücret her Ocak ve Temmuz'da zamlanır. Moral çok düşerse grev çıkabilir.</p></div>`;}
+ if(b.buildLeft===0&&MACH(b))h+=facCard(b);
  if(isStore(b)||isHotel(b))h+=`<div class="card"><h3>📣 Reklam</h3><p>Günlük reklam bütçesi: <input type="number" min="0" step="100" value="${b.ad||0}" onchange="B(${b.id}).ad=Math.max(0,+this.value||0);render()"> ₺ → müşteri çekiciliği <b>×${adMult(b).toFixed(2)}</b> <span class="muted">(en fazla ×1,80; bütçe arttıkça etkisi azalır)</span></p></div>`;
  // kâr/zarar tablosu
  const cols=['d','m','lm','t'];const row=(n,f,neg)=>`<tr><td>${n}</td>${cols.map(k=>`<td class="n">${neg?tl(-f(b.st[k])):tl(f(b.st[k]))}</td>`).join('')}</tr>`;
@@ -1754,6 +1756,7 @@ function newsDay(){
  for(const x of S.pending.filter(x=>x.day<=S.day)){if(x.real){const E=x.E;news(`✅ Kulis doğru çıktı! ${E.t}`,'warn',[{k:'p',prods:E.prods,cats:E.cats,m:E.m,days:ri(E.n*20,E.n*30)}]);}else news(`❌ ${x.ps} söylentisi yalanlandı, fiyatlar yerinde.`,'');}
  S.pending=S.pending.filter(x=>x.day>S.day);
  for(const c of S.coupons)c.left--;S.coupons=S.coupons.filter(c=>c.left>0);
+ for(const o of S.offers.filter(o=>o.exp<=S.day&&o.ty==='sendika'))unionResolve(o,0);
  for(const o of S.offers.filter(o=>o.exp<=S.day))addLog(`📨 "${o.t}" teklifinin süresi doldu.`);S.offers=S.offers.filter(o=>o.exp>S.day);
  if(S.day>=3&&Math.random()<0.3){const tot=NEWS_GEN.reduce((a,g)=>a+g[0],0);let x=Math.random()*tot;for(const [w,g] of NEWS_GEN){x-=w;if(x<=0){const n=g();if(n){if(n.fx&&S.fx.length>=12)break;news(n.t,n.cls,n.fx);}break;}}}
  if(S.day>=20&&S.offers.length<2&&Math.random()<0.035)makeOffer();
@@ -1783,10 +1786,11 @@ function makeOffer(){const live=S.buildings.filter(b=>b.buildLeft===0);
  S.offers.push(o);addLog(`📨 Yeni teklif: ${o.t}`,'warn');if(S.pauseOffers){setSpeed(0);showOffer(o.id);}else{toast(`📨 Yeni teklif: ${o.t} · incelemek için dokun (Gündem'de bekliyor)`);$('#toast').onclick=()=>showOffer(o.id);slowDown('Yeni teklif geldi');}}
 function showOffer(id){const o=S.offers.find(x=>x.id===id);if(!o)return;
  if(o.ty==='yatirimci')o.body=invBody(o);
- const btn=o.ty==='yatirimci'?`<button class="b" onclick="answerOffer(${id},3)">✅ Kabul et (geri alım hakkıyla)</button> <button class="b" onclick="answerOffer(${id},1)">✅ Kabul et (şartsız)</button> <button class="b2" onclick="answerOffer(${id},0)">❌ Reddet</button>`:o.ty==='kaza'?`<button class="b" onclick="answerOffer(${id},1)">Tazminatı öde</button> <button class="b2" onclick="answerOffer(${id},2)">Mahkemeye git</button>`
+ const btn=o.ty==='yatirimci'?`<button class="b" onclick="answerOffer(${id},3)">✅ Kabul et (geri alım hakkıyla)</button> <button class="b" onclick="answerOffer(${id},1)">✅ Kabul et (şartsız)</button> <button class="b2" onclick="answerOffer(${id},0)">❌ Reddet</button>`:o.ty==='sendika'?`<button class="b" onclick="answerOffer(${id},1)">✅ Kabul et</button> <button class="b" onclick="answerOffer(${id},2)">🤝 Karşı teklif</button> <button class="b2" onclick="answerOffer(${id},0)">❌ Reddet</button>`:o.ty==='kaza'?`<button class="b" onclick="answerOffer(${id},1)">Tazminatı öde</button> <button class="b2" onclick="answerOffer(${id},2)">Mahkemeye git</button>`
   :`<button class="b" onclick="answerOffer(${id},1)">✅ Kabul et</button> <button class="b2" onclick="answerOffer(${id},0)">❌ Reddet</button>`;
  modal(`<h2>${o.t}</h2>${o.body}<p class="muted">Bu teklif ${o.exp-S.day} gün geçerli.${S.pauseOffers?' Oyun duraklatıldı.':' Oyun devam ediyor; istersen kapatıp sonra Gündem\'den karar ver.'}</p><p>${btn} <button class="b2" style="float:right" onclick="closeModal()">Sonra karar ver</button></p>`);}
 function answerOffer(id,a){const o=S.offers.find(x=>x.id===id);if(!o)return;S.offers=S.offers.filter(x=>x!==o);closeModal();
+ if(o.ty==='sendika'){unionResolve(o,a);render();return;}
  if(a===0){addLog(`📨 Teklif reddedildi: ${o.t}`);render();return;}
  if(o.ty==='ihale'||o.ty==='siparis'){S.contracts.push({p:o.p,qty:o.qty,done:0,price:o.price,left:o.days,exp:o.exp2,who:o.who});news(`✍️ Sözleşme imzalandı: ${o.who} için ${fmt1(o.qty)} ${PRODUCTS[o.p].name} (${o.days} gün).`,'good');}
  if(o.ty==='satin'){const b=B(o.bid);if(!b){toast('Bu tesis artık yok.');}else{S.cash+=o.price;addL('satisTesis',o.price);removeBuilding(b);news(`💼 ${b.name}, ${o.buyer} şirketine ${tl(o.price)} karşılığında satıldı.`,'good');}}
@@ -1953,6 +1957,76 @@ function emtiaView(){const rows=FUTP.map(p=>{const d=mkt(p)/refP(p)-1;return `<d
  <p class="muted">Kullanım: girdi alan fabrika fiyat artışına karşı <b>Al</b> ile korunur; elinde stok olan tüccar düşüşe karşı <b>Sat</b> ile korunur. Teminat tutarın %${FUT_M*100}'i, komisyon binde ${FUT_C*1000}. Zarar teminatı aşarsa pozisyon otomatik kapanır.</p>
  ${rows}</div>`;}
 
+// ── 🛠️ Tesis yönetimi: makine aşınması ve bakım, enerji ve GES, sigorta ve afetler, çevre denetimi, sendika ──
+const MACH=b=>grp(b)==='ham'||grp(b)==='fab';
+const MAINT=[{n:'🪫 Az bakım (gider −%20, makine hızlı yıpranır)',c:0.8,w:1.7},{n:'🔧 Normal bakım',c:1,w:1},{n:'🛡️ Önleyici bakım (gider +%35, makine yavaş yıpranır)',c:1.35,w:0.45}];
+const maintOf=b=>MAINT[b.maint??1]||MAINT[1];
+const wearM=b=>!MACH(b)?1:b.down>0?0:1-0.3*clamp(((b.wear||0)-30)/70,0,1);
+const gesFrac=b=>b.ges?Math.min(1,b.ges/b.level):0;
+// enerji payı %60, bakım payı %40
+function othAdj(b,oth){if(!MACH(b))return oth;return oth*0.6*(1-0.5*gesFrac(b))*(b.aritma?1.05:1)+oth*0.4*maintOf(b).c;}
+const gesCost=b=>Math.round(bCost(b).oth/Math.max(0.5,fxM('e'))*0.6*0.5*365*4.5/b.level)*Math.max(1,b.level-(b.ges||0));
+const revCost=b=>Math.round(buildCost(b.type,b.city)*b.level*0.12*Math.max(0.2,(b.wear||0)/100));
+const POLL={kimya:1,metal:0.9,kuyu:1,maden:0.8,tekstil:0.6,tas:0.6,otomotiv:0.7,elektronik:0.4,gida:0.3,mobilyaf:0.3,hayvan:0.3};
+const aritmaCost=b=>Math.round(buildCost(b.type,b.city)*b.level*0.08*(POLL[b.type]||0));
+function setMaint(id,v){B(id).maint=+v;render();}
+function revizyon(id){const b=B(id),c=revCost(b);if(S.cash<c){toast('Nakit yetmiyor.');return;}S.cash-=c;addL('isletme',c);add(b,'isletme',c);b.wear=0;b.down=7;b.downWhy='revizyon';addLog(`🔧 ${b.name} revizyona alındı (${tl(c)}). 7 gün sonra makineler yeni gibi.`,'good');render();}
+function buyGes(id){const b=B(id),c=gesCost(b);if(S.cash<c){toast('Nakit yetmiyor.');return;}S.cash-=c;addL('yatirim',c);b.invested+=c;b.ges=b.level;news(`☀️ ${b.name} çatısına güneş enerjisi santrali (GES) kuruldu. Enerji giderinin yarısı artık güneşten.`,'good');render();}
+function buyAritma(id){const b=B(id),c=aritmaCost(b);if(S.cash<c){toast('Nakit yetmiyor.');return;}S.cash-=c;addL('yatirim',c);b.invested+=c;b.aritma=1;news(`💧 ${b.name} arıtma tesisi kurdu. Çevre denetimlerinden artık ceza çıkmaz.`,'good');render();}
+// sigorta
+const insVal=()=>S.buildings.reduce((a,b)=>a+(b.invested||0)+Object.values(b.inv).reduce((s,I)=>s+I.qty*(I.c||0),0),0);
+const INS_R=0.0007;
+function setIns(v){S.ins=!!v;addLog(v?`🛡️ Tesis ve stok sigortası yaptırıldı. Aylık prim ${tl(insVal()*INS_R)}.`:'🛡️ Sigorta iptal edildi. Yangın ve depremde zararı kendin karşılarsın.',v?'good':'warn');render();}
+function disaster(b,kind,dmg,invLoss,down){const rep=(b.invested||buildCost(b.type,b.city))*dmg;let lost=0;for(const [p,I] of Object.entries(b.inv)){const n=I.qty*invLoss;lost+=n*(I.c||0);I.qty-=n;}
+ S.cash-=rep;addL('isletme',rep);add(b,'isletme',rep);if(MACH(b)&&down){b.down=Math.max(b.down||0,down);b.downWhy=kind;}
+ const tot=rep+lost,pay=S.ins?tot*0.9:0;if(pay){S.cash+=pay;addL('isletme',-pay);add(b,'isletme',-pay);}
+ news(`${kind==='yangin'?'🔥':'🌍'} ${b.name}: ${kind==='yangin'?'yangın çıktı':'depremde hasar gördü'}. Onarım ${tl(rep)}, yanan/kırılan stok ${tl(lost)}${MACH(b)&&down?`, tesis ${down} gün kapalı`:''}. ${S.ins?`Sigorta ${tl(pay)} ödedi.`:'Sigortan yoktu, zararın tamamı senin.'}`,S.ins?'warn':'bad',null,true);slowDown('Tesisinde afet');return tot;}
+const QUAKE=['ist','izm','koc','brs','den','man','sak','bal','mal','van','erz','hat','kah','adi','mug','ayd','tek','ada','gaz','ela'];
+// sendika
+const unionOK=b=>MACH(b)&&emp(b)>=80&&b.buildLeft===0;
+function unionOffer(b){const x=ri(3,8)/100,o={id:S.nextOffer++,ty:'sendika',exp:S.day+12,bid:b.id,x};
+ o.t=`✊ Toplu sözleşme: ${b.name}`;
+ o.body=`<p>Sendika, <b>${esc(b.name)}</b> çalışanları (${fmt(emp(b))} kişi) için yeni yıl toplu sözleşmesini masaya getirdi. Talep: maaşlara asgari ücret zammına ek olarak <b>%${fmt(x*100)}</b> artış.</p>
+ <p>Bu, aylık personel giderini yaklaşık <b>${tl(bCost(b).per*30*x)}</b> artırır.</p>
+ <p>✅ <b>Kabul:</b> moral +15, iş barışı 1 yıl.<br>🤝 <b>Karşı teklif (%${fmt(x*50)}):</b> sendika büyük ihtimalle kabul eder ama reddederse grev olur.<br>❌ <b>Reddet:</b> 15–30 gün grev, moral düşer. Cevap vermezsen de reddetmiş sayılırsın.</p>`;
+ S.offers.push(o);addLog(`📨 Yeni teklif: ${o.t}`,'warn');}
+function unionResolve(o,a){const b=B(o.bid);if(!b)return;b.tis=S.day;
+ if(a===1){b.wageMult=Math.min(1.8,(b.wageMult||1)*(1+o.x));b.mor=clamp(b.mor+15,0,100);news(`🤝 ${b.name}: toplu sözleşme imzalandı, maaşlar %${fmt(o.x*100)} arttı.`,'good');return;}
+ if(a===2&&Math.random()<0.65){b.wageMult=Math.min(1.8,(b.wageMult||1)*(1+o.x/2));b.mor=clamp(b.mor+5,0,100);news(`🤝 ${b.name}: sendika karşı teklifini kabul etti, maaşlar %${fmt(o.x*50)} arttı.`,'good');return;}
+ b.strike=ri(a===2?10:15,a===2?20:30);b.mor=clamp(b.mor-(a===2?10:20),0,100);news(`✊ ${b.name}: toplu sözleşmede anlaşılamadı, ${b.strike} gün grev başladı.`,'bad',null,true);slowDown('Grev');}
+// günlük
+function facDay(live){const m=S.day%30===0;
+ if(m&&S.ins){const pr=insVal()*INS_R;S.cash-=pr;addL('isletme',pr);}
+ if(S.envUntil&&S.envUntil<=S.day)S.envUntil=0;
+ if(m&&!S.envUntil&&Math.random()<0.06){S.envUntil=S.day+60;news('🌿 Çevre Bakanlığı sanayi bölgelerinde denetim seferberliği başlattı: 2 ay boyunca arıtması olmayan fabrikalara sık denetim var.','warn',null,true);}
+ if(m&&Math.random()<0.004){const cs=QUAKE.filter(c=>cityById(c)),c=pick(cs),mag=rnd(5.2,7.2).toFixed(1),hit=S.buildings.filter(b=>b.city===c&&b.buildLeft===0);
+  news(`🌍 ${loc(cityById(c).name)} ${mag.replace('.',',')} büyüklüğünde deprem!${hit.length?' Tesislerinde hasar var.':' Senin tesisin yok, ama bölgede üretim aksadı.'}`,'bad',null,true);
+  const sc=(+mag-5)/2.2;for(const b of hit)disaster(b,'deprem',rnd(0.03,0.2)*sc,rnd(0.1,0.35)*sc,Math.round(rnd(5,20)*sc));}
+ let unions=0;
+ for(const b of live){
+  if(MACH(b)){if(b.down>0){b.down--;b.warn=b.downWhy==='revizyon'?`🔧 Revizyon (${b.down} gün)`:b.downWhy==='ceza'?`⛔ Çevre cezası: mühürlü (${b.down} gün)`:`🔧 Arıza/onarım (${b.down} gün)`;if(b.down===0)addLog(`${b.name} yeniden çalışıyor.`,'good');}
+   else{b.wear=clamp((b.wear||0)+0.055*(b.rate??1)*maintOf(b).w*(b.strike>0?0:1),0,100);
+    if(b.wear>50&&Math.random()<(b.wear-50)/50*0.003){const d=ri(4,10),c=buildCost(b.type,b.city)*b.level*0.03;S.cash-=c;addL('isletme',c);add(b,'isletme',c);b.down=d;b.downWhy='ariza';news(`⚙️ ${b.name}: makine arızası! ${d} gün üretim yok, onarım ${tl(c)}. Makineler eskidi (yıpranma %${fmt(b.wear)}); revizyon düşün.`,'warn');}}
+   if(m&&POLL[b.type]&&!b.aritma&&Math.random()<(S.envUntil?0.18:0.04)*POLL[b.type]){if(Math.random()<0.7){const fine=buildCost(b.type,b.city)*b.level*0.03*POLL[b.type],rep=b.envF&&S.day-b.envF<365;S.cash-=fine;addL('isletme',fine);add(b,'isletme',fine);b.envF=S.day;if(rep){b.down=Math.max(b.down||0,10);b.downWhy='ceza';}
+     news(`🌿 Çevre denetimi: ${b.name} atık kuralını ihlal etti, ${tl(fine)} ceza${rep?' ve 10 gün mühürleme (bir yıl içinde ikinci ceza)':''}. Arıtma tesisi kurarsan ceza çıkmaz.`,'bad',null,true);}
+    else addLog(`🌿 ${b.name} çevre denetiminden temiz çıktı.`);}
+   if(m&&curMonth()===0&&unions<3&&unionOK(b)&&S.day-(b.tis??-999)>=300&&!S.offers.some(o=>o.ty==='sendika'&&o.bid===b.id)){unionOffer(b);unions++;}}
+  if(Math.random()<(MACH(b)?0.02+(b.wear||0)*0.0002:0.008)/365)disaster(b,'yangin',rnd(0.08,0.3),rnd(0.3,0.9),ri(10,25));}}
+function facCard(b){const w=b.wear||0,M=maintOf(b),c=bCost(b),en=c.oth*0.6*(1-0.5*gesFrac(b)),en0=c.oth*0.6,poll=POLL[b.type];
+ return `<div class="card"><h3>🛠️ Makine, enerji ve çevre</h3>
+ <p>Makine yıpranması: <b>%${fmt(w)}</b> <span style="display:inline-block;width:100px;height:8px;background:var(--line);border-radius:4px;vertical-align:middle"><span style="display:block;height:8px;width:${fmt(w)}%;background:${w>70?'var(--bad)':w>40?'#d97706':'var(--good)'};border-radius:4px"></span></span> · kapasite <b>%${fmt(wearM(b)*100)}</b>${w>50?` · <span class="bad">arıza riski var</span>`:''}${b.down>0?` · <span class="bad">${b.warn}</span>`:''}</p>
+ <p>Bakım: <select onchange="setMaint(${b.id},this.value)">${MAINT.map((x,i)=>`<option value="${i}" ${(b.maint??1)===i?'selected':''}>${x.n}</option>`).join('')}</select>
+ ${w>=15&&!(b.down>0)?` <button class="b2" onclick="revizyon(${b.id})">🔧 Revizyon (${tl(revCost(b))}, 7 gün durur)</button>`:''}</p>
+ <p class="muted">Makineler çalıştıkça yıpranır. Yıpranma %30'u geçince kapasite düşer (en fazla %30), %50'yi geçince arıza riski başlar. Revizyon makineleri yeniler.</p>
+ <p>⚡ Günlük enerji gideri: <b>${tl(en)}</b>${fxM('e')>1.02?` <span class="bad">(enerji zamlı: ×${fxM('e').toFixed(2).replace('.',',')})</span>`:fxM('e')<0.98?' <span class="good">(enerji indirimli)</span>':''}
+ ${gesFrac(b)>=1?' · <span class="good">☀️ GES var: enerjinin yarısı güneşten</span>':` <button class="b2" onclick="buyGes(${b.id})">☀️ ${b.ges?'GES\'i büyüt':'Çatıya GES kur'} (${tl(gesCost(b))})</button> <span class="muted">yılda ~${tl(en0*0.5*(1-gesFrac(b))*365)} tasarruf</span>`}</p>
+ ${poll?`<p>🌿 Çevre: ${b.aritma?'<span class="good">💧 Arıtma tesisi var, denetimlerden ceza çıkmaz.</span>':`<span class="${S.envUntil?'bad':''}">Arıtma yok${S.envUntil?', şu an denetim seferberliği var!':''}</span> <button class="b2" onclick="buyAritma(${b.id})">💧 Arıtma kur (${tl(aritmaCost(b))})</button> <span class="muted">Denetimde ceza yaklaşık ${tl(buildCost(b.type,b.city)*b.level*0.03*poll)}; bir yılda ikinci cezada tesis 10 gün mühürlenir.</span>`}</p>`:''}
+ ${unionOK(b)?`<p>✊ Sendikalı tesis (${fmt(emp(b))} çalışan): her Ocak toplu sözleşme görüşülür.${b.tis!=null?` Son sözleşme ${dateStr(b.tis)}.`:''}</p>`:''}</div>`;}
+function riskCard(){const ms=S.buildings.filter(b=>MACH(b)&&b.buildLeft===0),worn=ms.filter(b=>(b.wear||0)>50),ges=ms.filter(b=>gesFrac(b)>0).length,nop=ms.filter(b=>POLL[b.type]&&!b.aritma).length;
+ if(!S.buildings.length)return '';
+ return `<div class="card"><h3>🛡️ Sigorta ve risk</h3><p><label><input type="checkbox" ${S.ins?'checked':''} onchange="setIns(this.checked)"> Tüm tesis ve stoklarım sigortalı</label> · aylık prim <b>${tl(insVal()*INS_R)}</b> <span class="muted">(tesis ve stok değerinin binde ${(INS_R*1000).toFixed(1).replace('.',',')}'i). Yangın ve depremde zararın %90'ını öder; tesisin kapalı kaldığı günlerin kaybını ödemez.</span></p>
+ ${ms.length?`<p>${worn.length?`<span class="bad">⚙️ ${worn.length} tesisin makineleri eskidi (arıza riski): ${worn.slice(0,4).map(b=>`<a onclick="go('tesis',${b.id})">${esc(b.name)}</a>`).join(', ')}</span>`:'⚙️ Makinelerin iyi durumda.'} · ☀️ GES: ${ges}/${ms.length} tesis${nop?` · 🌿 Arıtması olmayan kirletici tesis: ${nop}${S.envUntil?' <span class="bad">(denetim seferberliği var)</span>':''}`:''}</p>`:''}</div>`;}
+
 // ── 👔 CEO brifingi ve zaman ayarları ──
 const CEO_N=['Selin Aydın','Murat Kaya','Elif Demir','Kerem Yıldız','Zeynep Arslan','Can Öztürk'];
 function ceo(){const C=S.ceo||(S.ceo={name:CEO_N[Math.floor(Math.random()*CEO_N.length)],every:5,last:S.day,log:[],kur:S.econ.kur,seen:0});return C;}
@@ -1978,6 +2052,10 @@ function ceoBrief(kind){const C=ceo(),I=[],M=myProds(),add=(pri,ic,t,v,a)=>I.pus
  // fiyat fırsatları
  for(const p of M.inp){const dv=mkt(p)/refP(p)-1;if(dv<-0.12)add(6,'🛒',`Girdimiz ${PRODUCTS[p].name} normalin %${fmt(-dv*100)} altında. Depoya stoklamanın tam zamanı.`,'pazar');}
  for(const p of M.out){const dv=mkt(p)/refP(p)-1;if(dv>0.12)add(6,'💰',`Ürettiğimiz ${PRODUCTS[p].name} normalin %${fmt(dv*100)} üstünde. Üretimi artırıp şimdi satalım.`,'tesisler');else if(dv<-0.15)add(5,'⏳',`${PRODUCTS[p].name} fiyatı normalin %${fmt(-dv*100)} altında. Acele satmayalım, depoda bekletmek kârlı olabilir.`,'stok');}
+ // makine ve sigorta
+ {const w=S.buildings.filter(b=>MACH(b)&&b.buildLeft===0&&(b.wear||0)>60&&!(b.down>0)).sort((x,y)=>y.wear-x.wear);if(w.length)add(6,'⚙️',`${w.length} tesisimizin makineleri eskidi, arıza riski artıyor. En kötüsü <b>${esc(w[0].name)}</b> (yıpranma %${fmt(w[0].wear)}). Revizyon yaptıralım.`,'tesis',w[0].id);
+  if(!S.ins&&insVal()>2e7&&S.day%90<C.every)add(4,'🛡️',`Tesis ve stoklarımız sigortasız (${tl(insVal())} değer). Yangın ya da depremde zararın tamamı bize kalır. Aylık prim ${tl(insVal()*INS_R)}.`,'tesisler');
+  if(fxM('e')>1.1){const g=S.buildings.filter(b=>MACH(b)&&gesFrac(b)<1).length;if(g)add(5,'☀️',`Enerji zamlı (×${fxM('e').toFixed(2).replace('.',',')}). ${g} fabrikamızda GES yok; güneş enerjisi enerji giderini yarıya indirir.`,'tesisler');}}
  // trend ve ihale
  for(const t of trends()){if(t.end<=S.day)continue;const T=TRENDS.find(x=>x.id===t.id);if(!T)continue;const u=T.up.filter(p=>M.all.has(p)),d=T.dn.filter(p=>M.all.has(p));if(u.length)add(6,'📊',`${T.n} sürüyor: ${u.map(p=>PRODUCTS[p].name).join(', ')} talebi artıyor. Stok ve üretimi artıralım.`,'gundem');if(d.length)add(6,'📊',`${T.n}: ${d.map(p=>PRODUCTS[p].name).join(', ')} talebi düşüyor, stok biriktirmeyelim.`,'gundem');}
  for(const t of tenders())if(!t.bid&&(M.out.has(t.p)||M.sell.has(t.p)))add(7,'🏛️',`${t.who} ${PRODUCTS[t.p].name} ihalesi açtı (${fmt(t.qty)} adet, tavan ${tl2(t.cap)}). Bizim ürünümüz, teklif verelim.`,'gundem');
