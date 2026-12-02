@@ -171,7 +171,7 @@ const BTYPES={
  elektronik:{group:'fab',name:'Elektronik fabrikası',short:'Elektronik Fabrikası',cost:30000000,daily:15000,days:45},
  otomotiv:{group:'fab',name:'Otomotiv fabrikası',short:'Otomotiv Fabrikası',cost:300000000,daily:60000,days:90},
  kuyumf:{group:'fab',name:'Kuyumcu atölyesi',short:'Kuyum Atölyesi',cost:4000000,daily:8000,days:20},
- bakkal:{group:'mag',name:'Market',short:'Market',cost:800000,daily:2000,days:8,cats:['gida'],slots:4,mult:1,attr:1},
+ bakkal:{group:'mag',name:'Market',short:'Market',cost:800000,daily:1400,days:8,cats:['gida'],slots:4,mult:1,attr:1},
  super:{group:'mag',name:'Süpermarket',short:'Süpermarket',cost:4000000,daily:6000,days:20,cats:['gida','ev','hobi'],slots:8,mult:1.6,attr:1.1},
  giyim:{group:'mag',name:'Giyim mağazası',short:'Giyim Mağazası',cost:1500000,daily:2500,days:10,cats:['giyim'],slots:4,mult:1,attr:1},
  elekm:{group:'mag',name:'Elektronik mağazası',short:'Elektronik Mağazası',cost:2500000,daily:3500,days:12,cats:['elektronik'],slots:4,mult:1,attr:1},
@@ -426,12 +426,13 @@ function initTour(){if(!S.hcomp)S.hcomp={};for(const c in TOUR){S.hcomp[c]=S.hco
 
 const COST_MULT=0.35, DAYS_MULT=0.5;
 const osbOK=(t,city)=>BTYPES[t].group==='fab'&&OSB.has(city);
-const buildCost=(t,city,lvl=1)=>BTYPES[t].cost*COST_MULT*cityById(city).land*(lvl===1?1:0.5*(lvl-1))*S.econ.cpi*(osbOK(t,city)?0.8:1);
+const GROUP_COST={ham:3};
+const buildCost=(t,city,lvl=1)=>BTYPES[t].cost*COST_MULT*(GROUP_COST[BTYPES[t].group]||1)*cityById(city).land*(lvl===1?1:0.5*(lvl-1))*S.econ.cpi*(osbOK(t,city)?0.8:1);
 const buildDays=t=>Math.max(3,Math.round(BTYPES[t].days*DAYS_MULT));
 const DAILY_MULT=0.4;
 const reg=c=>REGION[c]||1;
 // günlük gider: personel (asgari ücrete bağlı) + enerji/bakım (enflasyona bağlı)
-function costParts(type,city,level,prod,rate,wm,strike,staff){const base=BTYPES[type].daily*DAILY_MULT*(prod&&PRODUCTS[prod].dcm||1)*level*(0.8+0.2*cityById(city).land)*(prod?0.4+0.6*(rate??1):1);
+function costParts(type,city,level,prod,rate,wm,strike,staff){const base=BTYPES[type].daily*DAILY_MULT*(prod&&PRODUCTS[prod].dcm||1)*level*(BTYPES[type].group==='mag'?0.3+0.7*cityById(city).land:0.8+0.2*cityById(city).land)*(prod?0.4+0.6*(rate??1):1);
  const per=strike>0?0:(BTYPES[type].group==='hiz'?svcStaffCost(type,staff)/30:base*0.6)*S.econ.wage*(wm??1)*(1-SGK_DES[reg(city)])*fxM('s');const oth=base*0.4*S.econ.cpi*(osbOK(type,city)?0.85:1)*fxM('e')*selfEff();return {per,oth};}
 const bCost=b=>costParts(b.type,b.city,b.level,b.product,b.rate,b.wageMult,b.strike,b.staff?b.staff:undefined);
 const dailyCost=b=>{const c=bCost(b);return (b.ad||0)+c.per+c.oth+(isDepot(b)?depotUsed(b)*STORE_FEE*S.econ.cpi:0);};
@@ -735,7 +736,7 @@ function srcOptions(p,cur,city){let h=`<option value="pazar" ${cur==='pazar'?'se
  h+=`<option value="ithalat" ${cur==='ithalat'?'selected':''}>🚢 Yurt dışından ithal et (${tl2(impUnit(p,city))}/birim gümrük ve nakliye dahil, kalite ${impQ(p)})</option>`;
  for(const s of producersOf(p)){h+=`<option value="${s.id}" ${cur==s.id?'selected':''}>${esc(s.name)}${isDepot(s)?` (stokta ${fmt1(invQty(s,p))})`:''} · nakliye ${tl2(frU(p,s.city,city))}/birim</option>`;}return h;}
 const PERISH={ekmek:0.03,sut:0.02,yogurt:0.015,domates:0.02,et:0.01,tavuk:0.01,pakettavuk:0.008,yumurta:0.005,koliyumurta:0.005,narenciye:0.01,uzum:0.015,peynir:0.002,sucuk:0.002,meyvesuyu:0.001,cay:0.01};
-const STORE_FEE=0.03;
+const STORE_FEE=0.01;
 const PERIODS={d:'Dün',m:'Bu ay',lm:'Geçen ay',t:'Başından beri'};
 function periodSeg(){return `<span class="seg">${Object.entries(PERIODS).map(([k,n])=>`<button class="${period===k?'on':''}" onclick="period='${k}';render()">${n}</button>`).join('')}</span>`;}
 function bDesc(b){return b.product?PRODUCTS[b.product].name:BTYPES[b.type].short;}
@@ -1361,7 +1362,7 @@ function contractsDay(live){for(const c of S.contracts){let need=c.qty-c.done;
  S.contracts=S.contracts.filter(c=>!c.fin);}
 // ======================= EKONOMİ: ENFLASYON, KUR =======================
 function marketDay(){S.mh=S.mh||{};S.spoil=S.spoil||{m:0,lm:0};
- for(const p in PRODUCTS){const P=PRODUCTS[p],ref=(P.tier===2?P.base*0.8:P.base)*S.econ.cpi;S.market[p]=clamp(S.market[p]*(1+rnd(-0.007,0.007))+(ref-S.market[p])*0.004,ref*0.55,ref*1.7);
+ for(const p in PRODUCTS){const P=PRODUCTS[p],ref=(P.tier===2?P.base*0.8:P.base)*S.econ.cpi;S.market[p]=clamp(S.market[p]*(1+rnd(-0.015,0.015))+(ref-S.market[p])*0.003,ref*0.55,ref*1.7);
   const h=S.mh[p]||(S.mh[p]=[]);h.push(+mkt(p).toPrecision(5));if(h.length>90)h.shift();}
  for(const b of S.buildings)for(const p in b.inv){const r=PERISH[p];if(!r)continue;const I=b.inv[p];if(I.qty<=0)continue;const l=I.qty*r;I.qty-=l;S.spoil.m+=l*(I.c??mkt(p)*0.7);}}
 const refP=p=>{const P=PRODUCTS[p];return (P.tier===2?P.base*0.8:P.base)*S.econ.cpi;};
@@ -1529,7 +1530,7 @@ function setWh(id,v){B(id).wholesale=v;}
 function setKeep(id,v){B(id).keepDays=clamp(+v||0,0,60);}
 function renameB(id){const v=$('#bname').value.trim();if(v)B(id).name=v;render();}
 function setSlot(id,k,f,v){const b=B(id),sl=b.slots[k];
- if(f==='p'){sl.p=v;if(v){const cp=S.comp[b.city][v];sl.price=Math.round(cp.price*0.97*2)/2;sl.target=storeCap(b,v)*2;sl.src=bestSource(v,b.city);}render();}
+ if(f==='p'){sl.p=v;if(v){const cp=S.comp[b.city][v];sl.price=Math.round(cp.price*0.97*2)/2;sl.target=storeCap(b,v)*(PERISH[v]?1:2);sl.src=bestSource(v,b.city);}render();}
  else if(f==='src')sl.src=srcVal(v);
  else sl[f]=Math.max(0,+v||0);}
 
