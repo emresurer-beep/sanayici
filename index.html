@@ -134,6 +134,38 @@ nav button .ni{margin-right:5px}nav button .nb{background:var(--warn);color:#fff
 }
 main .card>table,main .card>.log{display:block;overflow-x:auto}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d2330;color:#fff;padding:10px 16px;border-radius:8px;z-index:30;display:none;max-width:90vw}
+
+#navrow{display:contents}
+.oppmini{cursor:pointer;display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;padding:7px 12px!important;border-left:4px solid var(--good)!important}
+.oppmini .ot{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mapleg{max-height:40%;overflow:auto}
+th.n{white-space:normal}
+.nw{white-space:nowrap}
+@media (max-width:1439px){.hw{display:none}}
+@media (min-width:761px) and (max-width:1399px){body{font-size:13px}td select{max-width:210px}button.b,button.b2{font-size:12.5px;padding:5px 9px}}
+@media (min-width:761px) and (max-width:1099px){.grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}td select{max-width:160px}input[type=number]{width:74px}}
+@media (min-width:761px){
+ header{padding:6px 14px;gap:6px 12px}
+ header .stat,header button{white-space:nowrap}
+ nav{padding:5px 14px}nav button{padding:5px 10px}
+ #subnav{padding:5px 14px;flex-wrap:wrap;overflow-x:visible}
+ #subnav button{padding:4px 10px}
+ main{padding:10px 14px;max-width:1600px}
+ .card{padding:10px 14px;margin-bottom:10px}
+ th,td{padding:4px 8px}
+ .mapbox{height:calc(100vh - var(--top,130px) - 46px);min-height:300px}
+ .mapleg{max-width:min(420px,45%)}
+}
+@media (min-width:761px) and (max-width:1500px){header .hl{display:none}}
+@media (min-width:761px) and (max-width:1399px){header>b,header #hCompany{display:none}}
+@media (min-width:1180px){header{flex-wrap:nowrap}header .hdrgrp{flex-wrap:nowrap;flex:none}}
+@media (min-width:1280px){
+ #navrow{display:flex;align-items:center;background:var(--panel);border-bottom:1px solid var(--line)}
+ #navrow nav{border-bottom:none;flex:none;flex-wrap:nowrap;padding:5px 6px 5px 14px}
+ #navrow nav button{padding:5px 8px;white-space:nowrap}
+ #navrow #subnav{flex:1;min-width:0;background:none;border-bottom:none;border-left:1px solid var(--line);padding:5px 10px;flex-wrap:nowrap;overflow-x:auto}
+ #navrow #subnav button{padding:4px 9px;font-size:12.5px}
+}
 </style>
 </head>
 <body>
@@ -150,18 +182,18 @@ main .card>table,main .card>.log{display:block;overflow-x:auto}
     <button data-sp="3">▶▶▶ 5x</button>
     <button data-sp="4">⏩ 10x</button>
     <button id="btnDay">+1 gün</button>
-    <button id="btnMonth">Ay sonuna atla</button>
+    <button id="btnMonth" title="Ay sonuna atla">⏭ Ay sonu</button>
   </span>
   <button id="hMore" onclick="document.querySelector('header').classList.toggle('more')">☰</button>
   <span class="hdrgrp right" style="margin-left:auto">
-    <button onclick="go('yardim')">❓ Nasıl oynanır</button>
-    <button id="btnSave">💾 Kaydet</button>
-    <button id="btnSaves">📂 Kayıtlar</button>
-    <button id="btnNew">Yeni oyun</button>
+    <button onclick="go('yardim')" title="Nasıl oynanır">❓<span class="hl"> Nasıl oynanır</span></button>
+    <button id="btnSave" title="Kaydet">💾<span class="hl"> Kaydet</span></button>
+    <button id="btnSaves" title="Kayıtlar">📂<span class="hl"> Kayıtlar</span></button>
+    <button id="btnNew" title="Yeni oyun">🆕<span class="hl"> Yeni oyun</span></button>
   </span>
 </header>
-<nav id="nav"></nav>
-<div id="subnav"></div>
+<div id="navrow"><nav id="nav"></nav>
+<div id="subnav"></div></div>
 <main id="main"></main>
 <div id="modal"></div>
 <div id="toast"></div>
@@ -1081,6 +1113,7 @@ $('#btnMonth').onclick=()=>{do tick();while(S.day%30!==0);render();};
 $('#btnSave').onclick=quickSave;
 $('#btnSaves').onclick=showSaves;
 $('#btnNew').onclick=()=>askNew();
+addEventListener('resize',()=>{const t=$('#main').offsetTop;if(t>0)document.documentElement.style.setProperty('--top',t+'px');});
 function toast(t){const e=$('#toast');e.onclick=()=>e.style.display='none';e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500);}
 function modal(h){$('#modal').innerHTML=`<div class="modal"><div class="card">${h}</div></div>`;}
 function closeModal(){$('#modal').innerHTML='';}
@@ -1101,6 +1134,7 @@ function render(fromTick){
  if(fromTick&&view==='harita'&&$('#mapSvg')){mapUpdate();return;}
  if(fromTick){const ae=document.activeElement;if(ae&&$('#main').contains(ae)&&/INPUT|SELECT/.test(ae.tagName))return;if(view==='insa')return;if(document.querySelector('#main details[open]'))return;}
  if(fromTick&&view==='reklam'&&S.day%5)return;
+ {const t=$('#main').offsetTop;if(t>0)document.documentElement.style.setProperty('--top',t+'px');}
  $('#main').innerHTML=(OPPV[view]&&S.buildings.length?oppCard(innerWidth<760&&view!=='ozet'?1:3,OPPV[view]):'')+(VIEWS[view]||VIEWS.ozet)(viewArg);
  if(view==='harita')mapAfter();
 }
@@ -1121,7 +1155,7 @@ const VIEWS={
 harita(){return `<div class="mapbox"><svg id="mapSvg" viewBox="0 0 900 400" preserveAspectRatio="xMidYMid meet"><rect x="-2000" y="-2000" width="5000" height="5000" class="sea"/><g id="mBase">${MV.mode==='w'?mapBaseW():mapBase()}</g><g id="mOver"></g></svg>
  <div class="mapmode"><button class="${MV.mode!=='w'?'on':''}" onclick="mapMode('tr')">🇹🇷 Türkiye</button><button class="${MV.mode==='w'?'on':''}" onclick="mapMode('w')">🌍 Dünya</button></div>
  <div class="mapctl"><button class="b2" onclick="mapZoom(1/1.4)">＋</button><button class="b2" onclick="mapZoom(1.4)">－</button><button class="b2" onclick="mapFit();mapReOver()">⟲</button></div>
- <div class="mapleg"><span id="mapStat"></span><br>${MV.mode==='w'?'<span class="dot" style="background:#16a34a"></span>Talep güçlü <span class="dot" style="background:#d97706"></span>Normal <span class="dot" style="background:#dc2626"></span>Zayıf':`<span class="dot" style="background:${ME_COL}"></span>Sen ${S.rivals.map((r,i)=>`<span class="dot" style="background:${RIVAL_COL[i%8]}"></span>${esc(r.name)}`).join(' ')}`}</div>
+ <div class="mapleg"><span id="mapStat"></span><br>${MV.mode==='w'?'<span class="dot" style="background:#16a34a"></span>Talep güçlü <span class="dot" style="background:#d97706"></span>Normal <span class="dot" style="background:#dc2626"></span>Zayıf':`<span class="dot" style="background:${ME_COL}"></span>Sen ${S.rivals.slice(0,8).map((r,i)=>`<span class="dot" style="background:${RIVAL_COL[i%8]}"></span>${esc(r.name)}`).join(' ')}${S.rivals.length>8?` <span class="muted">ve ${S.rivals.length-8} rakip daha</span>`:''}`}</div>
  <div id="mapPanel" class="mappanel"></div></div><div class="muted" style="font-size:11px;margin-top:4px">Harita verisi: © OpenStreetMap katkıcıları (ODbL), Natural Earth.</div>`;},
 ozet(){
  const L=S.ledger,gelir=L.perakende+L.toptan+L.turizm+L.ihracat+L.tesvik,gider=L.alim+L.nakliye+L.isletme+(L.faiz||0)+L.kdv+L.kv;const last=S.history[0];
@@ -1299,12 +1333,12 @@ sehir(id){
  <h3>Senin tesislerin</h3>${S.buildings.filter(b=>b.city===id).map(b=>`<div><a onclick="go('tesis',${b.id})">${esc(b.name)}</a></div>`).join('')||'<span class="muted">Yok</span>'}</div>`;
 },
 pazar(){
- const row=([p,P])=>{const d=mkt(p)/refP(p)-1;return `<tr><td><a onclick="prodInfo('${p}')">${P.name}</a></td><td>${['Hammadde','Ara mamul','Tüketim malı'][P.tier]}</td><td>${BTYPES[P.src].short}</td><td class="n">${tl2(buyPrice(p))}</td><td class="n">${tl2(sellPrice(p,50))}${glW(p)<0.99?` <span class="bad" title="Toptan pazar doydu">doygun −%${fmt((1-glW(p))*100)}</span>`:''}</td>${P.tier===2?(()=>{const cs=CITIES.map(c=>[c,S.comp[c.id][p]]).filter(x=>x[1]),avg=cs.reduce((a,x)=>a+x[1].price,0)/cs.length;let be=null;for(const [c] of cs){const e=retailEst(p,c.id);if(e&&(!be||e.net>be.e.net))be={c,e};}return `<td class="n">${tl2(avg)}</td><td class="n ${be&&be.e.net>=0?'good':'bad'}">${be?`${mDot(be.e.mg)} ${tl2(be.e.net)} <span class="muted">(${be.c.name})</span>`:'—'}</td>`;})():''}<td>${spark((S.mh||{})[p])}</td><td class="n ${d<-0.1?'good':d>0.1?'bad':''}">${d<-0.1?'🔻 ':d>0.1?'🔺 ':''}${d>=0?'+':'−'}%${fmt(Math.abs(d)*100)}</td><td class="n">${P.w}</td><td>${PERISH[p]?`🕒 günde %${(PERISH[p]*100).toFixed(1)} bozulur`:''}</td><td style="white-space:nowrap"><button class="b2" onclick="openBuy('${p}','pazar')">📦 Depoya al</button> <button class="b2" onclick="openBuy('${p}',bestImp('${p}','ist'))">🚢 İthal et</button></td></tr>`;};
+ const row=([p,P])=>{const d=mkt(p)/refP(p)-1;return `<tr><td class="nw"><a onclick="prodInfo('${p}')">${P.name}</a></td><td class="hw nw">${BTYPES[P.src].short}</td><td class="n">${tl2(buyPrice(p))}</td><td class="n">${tl2(sellPrice(p,50))}${glW(p)<0.99?` <span class="bad" title="Toptan pazar doydu">doygun −%${fmt((1-glW(p))*100)}</span>`:''}</td>${P.tier===2?(()=>{const cs=CITIES.map(c=>[c,S.comp[c.id][p]]).filter(x=>x[1]),avg=cs.reduce((a,x)=>a+x[1].price,0)/cs.length;let be=null;for(const [c] of cs){const e=retailEst(p,c.id);if(e&&(!be||e.net>be.e.net))be={c,e};}return `<td class="n">${tl2(avg)}</td><td class="n ${be&&be.e.net>=0?'good':'bad'}">${be?`${mDot(be.e.mg)} ${tl2(be.e.net)} <span class="muted">(${be.c.name})</span>`:'—'}</td>`;})():''}<td>${spark((S.mh||{})[p])}</td><td class="n ${d<-0.1?'good':d>0.1?'bad':''}">${d<-0.1?'🔻 ':d>0.1?'🔺 ':''}${d>=0?'+':'−'}%${fmt(Math.abs(d)*100)}</td><td class="n hw">${P.w}</td><td class="nw">${PERISH[p]?`🕒 günde %${(PERISH[p]*100).toFixed(1)}`:''}</td><td style="white-space:nowrap"><button class="b2" onclick="openBuy('${p}','pazar')">📦 Depoya al</button> <button class="b2" onclick="openBuy('${p}',bestImp('${p}','ist'))">🚢 İthal et</button></td></tr>`;};
  const tc=k=>Object.values(PRODUCTS).filter(P=>P.tier===k).length;
  const tabs=`<p>${[[0,'🌾 Hammadde'],[1,'⚙️ Ara mal'],[2,'🛍️ Nihai ürün']].map(([k,n])=>`<button class="${pzT===k?'b':'b2'}" onclick="pzT=${k};render()">${n} (${tc(k)})</button>`).join(' ')}
  ${pzT===2?`<br><span class="muted">Grup:</span> <select onchange="pzC=this.value;render()"><option value="">Hepsi</option>${Object.entries(CATS).map(([k,n])=>`<option value="${k}" ${pzC===k?'selected':''}>${n}</option>`).join('')}</select>`:''} <span class="muted">Ürün adına dokun: şehirlerde talep, rakip fiyatları, ithalat kalitesi.</span></p>`;
  return `<div class="card"><h2>Toptan pazar</h2>${tabs}<p class="muted">💡 <b>Pazardan alış:</b> toptancıdan alırken ödediğin fiyat. <b>Pazara satış:</b> elindeki malı toptancıya geri satarsan alacağın fiyat (tüketiciye satış fiyatı <b>değil</b>). Mağaza rafında tüketiciye rakip fiyatı civarında, çok daha yüksek fiyata satarsın. Bütün fiyatlar KDV dahildir.</p><p>📦 <b>Mal almak ve bekletmek için:</b> ürünün yanındaki <b>Depoya al</b> (yurt içi) ya da <b>İthal et</b> (ülke seçerek) düğmesine bas. Mal ana depona gelir, hemen satmak zorunda değilsin.</p><p class="muted">Pazardan her şehre mal alabilirsin (kalite ${MARKET_Q}). Fiyatlar her gün biraz, olaylarla birlikte sert değişir. Fazla stoğunu da buraya satabilirsin (satış fiyatı kaliteye göre değişir, aşağıda kalite 50 için). <b>Stokçuluk:</b> "Normale göre" sütunu fiyatın uzun vadeli ortalamasından ne kadar saptığını gösterir: 🔻 ucuzken ana depoya alıp 🔺 pahalanınca satabilirsin. Alış ve satış arasında yaklaşık %20 fark, depoda ağırlık başına günlük kira ve bazı gıdalarda bozulma olduğunu unutma.</p>
- <div class="scroll"><table><tr><th>Ürün</th><th>Tür</th><th>Üretildiği yer</th><th class="n">Pazardan alış (toptan, KDV dahil)</th><th class="n">Pazara satış (toptan, KDV dahil)</th>${pzT===2?'<th class="n">Tüketiciye satış (rakip ort., KDV dahil)</th><th class="n">Perakende birim net kâr (en iyi şehir)</th>':''}<th>Son 90 gün</th><th class="n">Normale göre</th><th class="n">Ağırlık</th><th>Raf ömrü</th><th>Al</th></tr>${Object.entries(PRODUCTS).filter(([p,P])=>P.tier===pzT&&(pzT<2||!pzC||P.cat===pzC)).map(row).join('')}</table></div>${shipList()}
+ <div class="scroll"><table><tr><th>Ürün</th><th class="hw">Üretildiği yer</th><th class="n">Pazardan alış (toptan, KDV dahil)</th><th class="n">Pazara satış (toptan, KDV dahil)</th>${pzT===2?'<th class="n">Tüketiciye satış (rakip ort., KDV dahil)</th><th class="n">Perakende birim net kâr (en iyi şehir)</th>':''}<th>Son 90 gün</th><th class="n">Normale göre</th><th class="n hw">Ağırlık</th><th>Bozulma</th><th>Al</th></tr>${Object.entries(PRODUCTS).filter(([p,P])=>P.tier===pzT&&(pzT<2||!pzC||P.cat===pzC)).map(row).join('')}</table></div>${shipList()}
  <p class="muted">Ana depoda saklama gideri: günde ağırlık birimi başına ${(STORE_FEE*S.econ.cpi).toFixed(3)} ₺. Şehirler arası nakliye: birim başına ağırlık × km × ${(TRANSPORT*fuelIdx()).toFixed(4)} ₺ (akaryakıt fiyatına ve enflasyona göre değişir, lojistik merkezin varsa ucuzlar). Aynı şehir içinde ücretsiz. Yurt dışı fiyatları için 🚢 Dış Ticaret sekmesine bak.</p></div>`;
 },
 stok(){const agg={};let tv=0,tc=0;const SA=stockAdvice();
@@ -2393,7 +2427,7 @@ function invEstHtml(t,c,p){const e=invEst(t,c,p),ok=e.profB>0,ex=e.ek&&e.x>e.w;
  <br><span class="muted" style="font-size:12px">Perakende satarsan (kendi mağazanda) kâr daha yüksek olabilir: Pazar sekmesinde ürünün "Perakende birim net kâr" sütununa bak. Aynı üründen çok üretirsen toptan pazar doyar, fiyat düşer.</span></div>`;}
 function shelfPut(sid,p,src){const b=B(sid),k=b.slots.findIndex(s=>!s.p);if(k<0){toast('Boş raf yok.');return;}setSlot(sid,k,'p',p);b.slots[k].src=srcVal(src);oppC.d=-1;toast(`${PRODUCTS[p].name} rafa eklendi.`);render();}
 function oppRow(o){return `<div style="border-bottom:1px dashed var(--line);padding:8px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b>${o.ic} ${o.t}</b><span><b class="good">ayda ~${tl(o.m)}</b> · <span class="muted">${RISKN[o.risk]}</span></span></div><div class="muted" style="margin:3px 0">${o.why}</div>${o.btn||''}</div>`;}
-function oppCard(n,title){let L=[];try{L=opps();}catch(e){return '';}if(!L.length)return '';return `<div class="card" style="border-left:4px solid var(--good)"><h3>🎯 ${title||'En iyi fırsatlar'}</h3>${L.slice(0,n).map(oppRow).join('')}${L.length>n?`<p><a onclick="go('firsat')">Tümünü gör (${L.length}) →</a></p>`:''}</div>`;}
+let oppOpen=0;function oppCard(n,title){let L=[];try{L=opps();}catch(e){return '';}if(!L.length)return '';if(view!=='ozet'&&!oppOpen){const o=L[0];return `<div class="card oppmini" onclick="oppOpen=1;render()"><span class="ot">🎯 <b>${title||'Fırsatlar'}:</b> ${o.ic} ${o.t}</span><b class="good">ayda ~${tl(o.m)}</b><a>${L.length} fırsatı göster ▾</a></div>`;}return `<div class="card" style="border-left:4px solid var(--good)"><h3>🎯 ${title||'En iyi fırsatlar'}</h3>${L.slice(0,n).map(oppRow).join('')}<p>${L.length>n?`<a onclick="go('firsat')">Tümünü gör (${L.length}) →</a> `:''}${view!=='ozet'?`<a onclick="oppOpen=0;render()" style="float:right">Gizle ▴</a>`:''}</p></div>`;}
 function firsatView(){let L=[];try{L=opps();}catch(e){return `<div class="card"><p class="bad">Hesaplanamadı: ${esc(e.message)}</p></div>`;}
  return `<div class="card"><h2>🎯 Fırsatlar</h2><p>Oyun bütün fiyatları, maliyetleri, rakipleri ve talebi senin yerine tarar; en kârlı adımları sıralar. Rakam "ayda yaklaşık ek net kâr"dır (giderler, amortisman ve KDV düşülmüş). Tahmindir: rakipler ve fiyatlar değişebilir.</p>${L.length?L.slice(0,15).map(oppRow).join(''):'<p class="muted">Şu an belirgin bir fırsat yok.</p>'}</div>`;}
 
