@@ -257,6 +257,24 @@ th{color:var(--muted)}
  td select{max-width:170px}.scroll input[type=number]{width:72px}
 }
 @media (min-width:1100px) and (max-width:1399px){td select{max-width:140px}.scroll button.b2,.scroll button.b{padding:4px 7px;font-size:12px}.scroll th,.scroll td{padding:4px 5px}}
+.side{display:none}
+.pbar{height:4px;background:var(--line);border-radius:3px;margin-top:3px;min-width:70px;overflow:hidden;display:flex;justify-content:flex-end}.pbar span{display:block;height:100%;border-radius:3px}
+@media (min-width:1100px){
+ .side{display:block;color:#b8c4d6;font-size:12.5px}
+ #sideTop{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:9px 10px;margin-bottom:10px}
+ #sideTop .sco{font-weight:700;color:#fff;font-size:14px;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #sideTop .srow{display:flex;justify-content:space-between;gap:6px;padding:2px 0}#sideTop .srow b{color:#fff;font-variant-numeric:tabular-nums}#sideTop .srow b.good{color:#3ddc97}#sideTop .srow b.bad{color:#ff6b6b}
+ #sideLog{margin-top:14px;border-top:1px solid rgba(255,255,255,.09);padding-top:10px}
+ #sideLog .sh{text-transform:uppercase;letter-spacing:.06em;font-size:10.5px;font-weight:700;color:#7f90a6;margin-bottom:5px}
+ #sideLog .sl{padding:4px 0;border-bottom:1px solid rgba(255,255,255,.06);line-height:1.35;font-size:12px;color:#aab6c8;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+ #sideLog .sl span{color:#6f8097}#sideLog .sl.good{color:#7fe3b8}#sideLog .sl.bad{color:#ff9a9a}
+ #sideLog a{display:block;margin-top:6px;font-size:12px;color:#7dbbff}
+}
+@media (min-width:1100px) and (max-height:700px){#sideLog .sl:nth-of-type(n+5){display:none}}
+.big{white-space:nowrap}
+#sideTop .srow span{white-space:nowrap}#sideTop .srow b{white-space:nowrap}
+@media (min-width:1100px) and (max-width:1699px){.big{font-size:19px}}
+@media (max-width:760px){.grid>.card:has(h2){grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -284,8 +302,8 @@ th{color:var(--muted)}
     <button id="btnNew" title="Yeni oyun">🆕<span class="hl"> Yeni oyun</span></button>
   </span>
 </header>
-<div id="navrow"><nav id="nav"></nav>
-<div id="subnav"></div></div>
+<div id="navrow"><div id="sideTop" class="side"></div><nav id="nav"></nav>
+<div id="subnav"></div><div id="sideLog" class="side"></div></div>
 <main id="main"></main>
 <div id="modal"></div>
 <div id="toast"></div>
@@ -1225,6 +1243,7 @@ function render(fromTick){
  const vk=view==='tesis'?'tesisler':view==='sehir'?'sehirler':view,scr=SCREENS.find(x=>x.v.includes(vk))||SCREENS[0],TN=Object.fromEntries(TABS);
  $('#nav').innerHTML=SCREENS.map(x=>`<button class="${x===scr?'on':''}" onclick="go('${x.v[0]}')"><span class="ni">${x.i}</span><span class="nl">${x.n}</span>${x.k==='gundem'&&S.offers.length?`<span class="nb">${S.offers.length}</span>`:''}</button>${x===scr&&x.v.length>1?`<div class="sub">${x.v.map(k=>`<button class="${vk===k?'on':''}" onclick="go('${k}')">${TN[k]||k}</button>`).join('')}</div>`:''}`).join('');
  $('#subnav').innerHTML=scr.v.length>1?scr.v.map(k=>`<button class="${vk===k?'on':''}" onclick="go('${k}')">${TN[k]||k}${k==='gundem'&&S.offers.length?` <span class="pill warn">${S.offers.length}</span>`:''}</button>`).join(''):'';$('#subnav').style.display=scr.v.length>1?'':'none';
+ sideRender(fromTick);
  if(fromTick&&view==='harita'&&$('#mapSvg')){mapUpdate();return;}
  if(fromTick){const ae=document.activeElement;if(ae&&$('#main').contains(ae)&&/INPUT|SELECT/.test(ae.tagName))return;if(view==='insa')return;if(document.querySelector('#main details[open]'))return;}
  if(fromTick&&view==='reklam'&&S.day%5)return;
@@ -1265,6 +1284,7 @@ ozet(){
   <div class="card"><div class="muted">Şirket değeri (nakit + tesis + stok − borç)</div><div class="big">${tl(companyValue())}</div><div class="muted">Başlangıç: ${tl(S.startCash)}</div></div>
   <div class="card"><div class="muted">Tesisler</div><div class="big">${live} <span class="muted" style="font-size:14px">çalışan, ${inb} inşaatta</span></div></div>
  </div>
+ ${trendChart()}
  ${S.buildings.length===0?`<div class="card"><h2>Hoş geldin!</h2><p>Başlamak için <a onclick="go('insa')">İnşa Et</a> sekmesinden bir market açıp toptan pazardan mal alarak satabilir, ya da tarla → fabrika → mağaza zinciri kurabilirsin. Ayrıntılar <a onclick="go('yardim')">Nasıl Oynanır</a> sekmesinde. Sonra üstteki ▶ düğmesiyle zamanı başlat.</p><p><button class="b" onclick="quickStart()">🚀 Hızlı başlangıç: İstanbul'da market aç, rafları otomatik dolsun</button></p></div>`:''}
  <div class="grid">
  <div class="card"><h2>🎯 Sıradaki hedefler</h2>${activeQuests(3).map(q=>`<p><b>${q.t}</b>${q.r?` <span class="pill good">Ödül ${tl(q.r)}</span>`:''}<br><span class="muted">${q.h}</span></p>`).join('')||'<p>Tüm hedefleri tamamladın! 🏆</p>'}
@@ -1285,11 +1305,12 @@ tesisler(){
  if(!S.buildings.length)return `<div class="card">Henüz tesisin yok. <a onclick="go('insa')">İnşa Et</a> sekmesinden başla.</div>`;
  const list=S.buildings.filter(b=>grpFilter==='all'||grp(b)===grpFilter);
  const tot=newSt();let inv=0,tp=0,nb=0;
+ const pmx=Math.max(1,...list.map(b=>Math.abs(profit(b.st[period]))));
  const rows=list.map(b=>{const s=b.st[period];for(const f of STF)tot[f]+=s[f]||0;inv+=b.invested;const k=profit(b.st.t);tp+=k;const kp=profit(s);if(kp<0&&b.buildLeft===0)nb++;
   const sales=s.acc?s.gelir-(s.ko||0)+s.ic:s.gelir+s.ic,cost=sales-kp,T=BTYPES[b.type];
   const st=b.buildLeft>0?`<span class="pill warn">🔨 ${b.buildLeft} gün</span>`:'';
   return `<tr><td><div style="display:flex;gap:8px;align-items:center"><span style="font-size:22px">${T.icon}</span><div><a onclick="go('tesis',${b.id})"><b>${esc(b.name)}</b></a><div class="muted" style="font-size:12px">${T.short} · ${cityById(b.city).name} · sev. ${b.level}${b.product?' · '+PRODUCTS[b.product].name:''}${b.product&&s.uret?` · ${fmt1(s.uret)} üretim`:''}${s.satAdet?` · ${fmt1(s.satAdet)} satış`:''}</div>${b.warn&&b.buildLeft===0?`<div style="font-size:12px;color:var(--warn,#c80)">⚠️ ${esc(b.warn)}</div>`:''}</div></div></td>
-  <td class="n hm">${tl(sales)}</td><td class="n hm">${tl(cost)}</td><td class="n"><b class="${kp>=0?'good':'bad'}">${tlc(kp)}</b></td><td class="n hm">${tlc(k)}</td><td class="n hm">${tl(b.invested)}</td><td style="text-align:center">${st}</td></tr>`;}).join('');
+  <td class="n hm">${tl(sales)}</td><td class="n hm">${tl(cost)}</td><td class="n"><b class="${kp>=0?'good':'bad'}">${tlc(kp)}</b><div class="pbar"><span style="width:${Math.round(Math.abs(kp)/pmx*100)}%;background:var(--${kp>=0?'good':'bad'})"></span></div></td><td class="n hm">${tlc(k)}</td><td class="n hm">${tl(b.invested)}</td><td style="text-align:center">${st}</td></tr>`;}).join('');
  const tsales=tot.gelir-(tot.ko||0)+tot.ic,tcost=tsales-profit(tot),tk=profit(tot);
  const gsel=`<select onchange="grpFilter=this.value;render()" style="margin:0 6px 6px 0">${[['all','Tüm tesisler'],...Object.entries(GROUPS)].filter(([k])=>k==='all'||S.buildings.some(b=>grp(b)===k)).map(([k,n])=>`<option value="${k}" ${grpFilter===k?'selected':''}>${n} (${k==='all'?S.buildings.length:S.buildings.filter(b=>grp(b)===k).length})</option>`).join('')}</select>`;
  return `<div class="card"><h2>🏭 Tesislerim</h2>
@@ -2732,6 +2753,20 @@ function myProds(){const out=new Set(),inp=new Set(),sell=new Set();
   if(isStore(b))for(const s of b.slots||[])if(s.p)sell.add(s.p);
   if(b.product&&PRODUCTS[b.product].rec)for(const i in PRODUCTS[b.product].rec)inp.add(i);}
  return {out,inp,sell,all:new Set([...out,...inp,...sell])};}
+let sideC={d:-99,pl:null};
+function sideRender(fromTick){if(innerWidth<1100||!S.company)return;if(!fromTick||S.day-sideC.d>=3||S.day<sideC.d){try{sideC={d:S.day,pl:curPL(),cv:companyValue()};}catch(e){return;}}const C=sideC.pl,live=S.buildings.filter(b=>b.buildLeft===0).length;
+ $('#sideTop').innerHTML=`<div class="sco">${esc(S.company)}</div><div class="srow"><span>Şirket değeri</span><b>${tlK(sideC.cv)}</b></div><div class="srow"><span>Bu ay kâr</span><b class="${C.net>=0?'good':'bad'}">${C.net>=0?'+':'−'}${tlK(Math.abs(C.net))}</b></div><div class="srow"><span>Tesis</span><b>${live}${S.buildings.length>live?` <span class="muted">+${S.buildings.length-live} 🔨</span>`:''}</b></div>`;
+ $('#sideLog').innerHTML=`<div class="sh">Son olaylar</div>${S.log.slice(0,5).map(l=>`<div class="sl ${l.cls||''}"><span>${dateStr(l.d).replace(/ \d{4}$/,'')}</span> ${esc(l.t)}</div>`).join('')||'<div class="sl">Henüz olay yok.</div>'}<a onclick="go('ozet')">Tümü →</a>`;}
+const tlK=v=>{const a=Math.abs(v);return (v<0?'−':'')+(a>=1e9?(a/1e9).toFixed(2).replace('.',',')+' Mr ₺':a>=1e6?(a/1e6).toFixed(2).replace('.',',')+' Mn ₺':a>=1e3?(a/1e3).toFixed(0)+' B ₺':fmt(a)+' ₺');};
+// son 12 ay: net kâr çubukları + ay sonu nakit çizgisi
+function trendChart(){const H=S.history.slice(0,12).reverse();if(H.length<2)return '';const W=720,Ht=190,pl=8,pr=8,pt=14,pb=24,iw=W-pl-pr,ih=Ht-pt-pb,n=H.length,bw=iw/n;
+ const nets=H.map(hnet),cs=H.map(h=>h.nakit||0),mx=Math.max(1,...nets.map(Math.abs)),hasNeg=nets.some(v=>v<0),z=pt+(hasNeg?ih/2:ih),sc=(hasNeg?ih/2:ih)/mx;
+ const cmn=Math.min(...cs),cmx=Math.max(...cs),cy=v=>pt+ih-(cmx>cmn?(v-cmn)/(cmx-cmn):0.5)*ih;
+ const bars=H.map((h,i)=>{const v=nets[i],hh=Math.max(1.5,Math.abs(v)*sc),x=pl+i*bw+bw*0.18;return `<rect x="${x.toFixed(1)}" y="${(v>=0?z-hh:z).toFixed(1)}" width="${(bw*0.64).toFixed(1)}" height="${hh.toFixed(1)}" rx="3" fill="var(--${v>=0?'good':'bad'})" opacity=".85"><title>${h.ay}: net kâr ${tl(v)} · nakit ${tl(cs[i])}</title></rect><text x="${(pl+i*bw+bw/2).toFixed(1)}" y="${Ht-8}" text-anchor="middle" font-size="10.5" fill="var(--muted)">${h.ay.slice(0,3)}</text>`;}).join('');
+ const pts=cs.map((v,i)=>`${(pl+i*bw+bw/2).toFixed(1)},${cy(v).toFixed(1)}`).join(' ');
+ const last=nets[n-1],prev=nets[n-2],ch=prev?((last-prev)/Math.abs(prev)*100):0;
+ return `<div class="card"><h2>📈 Son ${n} ay</h2><div style="display:flex;gap:6px 18px;flex-wrap:wrap;font-size:12.5px;margin-bottom:4px"><span><span class="dot" style="background:var(--good);border-radius:3px"></span>Aylık net kâr (en yüksek ${tlK(Math.max(...nets))}, en düşük ${tlK(Math.min(...nets))})</span><span><span class="dot" style="background:var(--gold)"></span>Ay sonu nakit (${tlK(cmn)} – ${tlK(cmx)})</span><span class="${ch>=0?'good':'bad'}">Geçen ay kâr değişimi: ${ch>=0?'+':'−'}%${fmt(Math.abs(ch))}</span></div>
+ <svg viewBox="0 0 ${W} ${Ht}" style="width:100%;height:auto;max-height:230px;display:block" preserveAspectRatio="none"><line x1="${pl}" x2="${W-pr}" y1="${z}" y2="${z}" stroke="var(--line)"/>${bars}<polyline points="${pts}" fill="none" stroke="var(--gold)" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${cs.map((v,i)=>`<circle cx="${(pl+i*bw+bw/2).toFixed(1)}" cy="${cy(v).toFixed(1)}" r="2.6" fill="var(--gold)"/>`).join('')}</svg></div>`;}
 function timeCard(){const T=tset();
  return `<details class="card"><summary><b>⏱️ Zaman ayarları</b> <span class="muted">· 1x'te bir gün 1 saniye, bir yıl 6 dakika</span></summary>
  <p><label><input type="checkbox" ${T.slow?'checked':''} onchange="tset().slow=this.checked"> Önemli anlarda (yeni teklif, stok bitiyor, kasa eksi) oyunu 1x hıza al</label><br>
