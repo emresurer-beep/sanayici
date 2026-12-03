@@ -1100,11 +1100,11 @@ function mapOverlay(){const g=$('#mOver');if(!g)return;if(MV.mode==='w')return m
  for(const c of CITIES){const [x,y]=trXY(c),inf=cityInfl(c.id),col=leadCol(inf.lead);if(inf.lead<0)lead++;
   const bs=S.buildings.filter(b=>b.city===c.id),cnt={};for(const b of bs)cnt[grp(b)]=(cnt[grp(b)]||0)+1;
   const fl=bs.map(bFlags).join(''),nR=(fl.match(/🔴/gu)||[]).length,nO=(fl.match(/🟠/gu)||[]).length,nL=(fl.match(/📉/gu)||[]).length,bld=bs.some(b=>b.buildLeft>0);
-  const r=(4+Math.sqrt(c.pop)*1.6)*u,k=1/u,showL=sel===c.id||bs.length||c.pop>=(k<0.8?4:k<1.15?1.4:0);
+  const r=(4+Math.sqrt(c.pop)*1.6)*u,k=1/u,cmp=k<1&&sel!==c.id,showL=sel===c.id||bs.length||c.pop>=(k<0.8?4:k<1.15?1.4:0);
   h+=`<g class="mc" data-c="${c.id}">${sel===c.id?`<circle cx="${x}" cy="${y}" r="${r+5*u}" fill="none" stroke="var(--ink)" stroke-width="${2*u}" stroke-dasharray="${3*u} ${2*u}"/>`:''}
    <circle cx="${x}" cy="${y}" r="${r}" fill="${bs.length?ME_COL:'var(--panel)'}" stroke="${col}" stroke-width="${2*u}"/>
-   ${showL?`<text x="${x+r+3*u}" y="${y+4*u}" font-size="${11.5*u}" class="ml">${esc(c.name.split(' ')[0])}${nR?' 🔴'+(nR>1?nR:''):''}${nO?' 🟠'+(nO>1?nO:''):''}${nL?' 📉'+(nL>1?nL:''):''}${bld?' 🔨':''}</text>`:''}
-   ${bs.length?`<text x="${x+r+3*u}" y="${y+17*u}" font-size="${11*u}" class="ml2">${Object.entries(cnt).map(([k,n])=>GICON[k]+(n>1?n:'')).join(' ')}</text>`:''}</g>`;}
+   ${showL?`<text x="${x+r+3*u}" y="${y+4*u}" font-size="${11.5*u}" class="ml">${esc(c.name.split(' ')[0])}${cmp?(nR?' 🔴':nO?' 🟠':nL?' 📉':bld?' 🔨':''):`${nR?' 🔴'+(nR>1?nR:''):''}${nO?' 🟠'+(nO>1?nO:''):''}${nL?' 📉'+(nL>1?nL:''):''}${bld?' 🔨':''}`}</text>`:''}
+   ${bs.length&&cmp?`<text x="${x+r+3*u}" y="${y+16*u}" font-size="${10*u}" class="ml2">🏢${bs.length}</text>`:''}${bs.length&&!cmp?`<text x="${x+r+3*u}" y="${y+17*u}" font-size="${11*u}" class="ml2">${Object.entries(cnt).map(([k,n])=>GICON[k]+(n>1?n:'')).join(' ')}</text>`:''}</g>`;}
  g.innerHTML=h;const st=$('#mapStat');if(st)st.innerHTML=`Pazar lideri olduğun şehir: <b>${lead}</b> / ${CITIES.length}`;}
 function routeLines(u){const W={};for(const per of ['lm','m'])for(const [k,x] of Object.entries(S.routes[per]||{})){const [a,b]=k.split('>');if(!cityById(a)||!cityById(b)||isAbC(a)||isAbC(b))continue;const r=rkey(a,b),o=W[r]||(W[r]={w:0,c:0});o.w+=x.w;o.c+=x.c;}
  let h='';const L=Object.entries(W).sort((p,q)=>p[1].w-q[1].w);for(const [k,o] of L){const [a,b]=k.split('|'),m=rMode(a,b),[x1,y1]=trXY(cityById(a)),[x2,y2]=trXY(cityById(b));
@@ -1414,9 +1414,12 @@ function render(fromTick){
  if(fromTick&&view==='harita'&&$('#mapSvg')){mapUpdate();return;}
  if(fromTick){const ae=document.activeElement;if(ae&&$('#main').contains(ae)&&/INPUT|SELECT/.test(ae.tagName))return;if(view==='insa')return;if(document.querySelector('#main details[open]'))return;}
  if(fromTick&&view==='reklam'&&S.day%5)return;
+ if(fromTick&&performance.now()-(render.last||0)<Math.max(250,(render.cost||0)*4))return;
+ const rt0=performance.now();
  {const t=$('#main').offsetTop;if(t>0)document.documentElement.style.setProperty('--top',t+'px');document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');}
  $('#main').innerHTML=(OPPV[view]&&S.buildings.length?oppCard(innerWidth<760&&view!=='ozet'?1:3,OPPV[view]):'')+(VIEWS[view]||VIEWS.ozet)(viewArg);
  if(view==='harita')mapAfter();
+ render.cost=performance.now()-rt0;render.last=performance.now();
 }
 function bStatus(b){if(b.buildLeft>0)return `<span class="pill warn">İnşaat: ${b.buildLeft} gün</span>`;if(b.warn)return `<span class="pill warn" title="${esc(b.warn)}">⚠ ${esc(b.warn)}</span>`;return '<span class="pill good">Çalışıyor</span>';}
 function invList(b){const a=Object.entries(b.inv).filter(([p,I])=>I.qty>=0.05).map(([p,I])=>`${PRODUCTS[p].name}: ${fmt1(I.qty)}`);return a.join(', ')||'<span class="muted">boş</span>';}
@@ -1435,7 +1438,7 @@ const VIEWS={
 harita(){return `<div class="mapbox"><svg id="mapSvg" viewBox="0 0 900 400" preserveAspectRatio="xMidYMid meet"><rect x="-2000" y="-2000" width="5000" height="5000" class="sea"/><g id="mBase">${MV.mode==='w'?mapBaseW():mapBase()}</g><g id="mOver"></g></svg>
  <div class="mapmode"><button class="${MV.mode!=='w'?'on':''}" onclick="mapMode('tr')">🇹🇷 Türkiye</button><button class="${MV.mode==='w'?'on':''}" onclick="mapMode('w')">🌍 Dünya</button>${MV.mode!=='w'?`<button class="${MV.rt?'on':''}" onclick="MV.rt=!MV.rt;this.classList.toggle('on',MV.rt);mapOverlay()" title="Taşıma rotaları">🚚<span class="rtx"> Rotalar</span></button>`:''}</div>
  <div class="mapctl"><button class="b2" onclick="mapZoom(1/1.4)">＋</button><button class="b2" onclick="mapZoom(1.4)">－</button><button class="b2" onclick="mapFit();mapReOver()">⟲</button></div>
- <div class="mapleg"><span id="mapStat"></span><br>${MV.mode==='w'?'<span class="dot" style="background:#16a34a"></span>Talep güçlü <span class="dot" style="background:#d97706"></span>Normal <span class="dot" style="background:#dc2626"></span>Zayıf':`<span class="dot" style="background:${ME_COL}"></span>Sen ${S.rivals.slice(0,8).map((r,i)=>`<span class="dot" style="background:${RIVAL_COL[i%8]}"></span>${esc(r.name)}`).join(' ')}${S.rivals.length>8?` <span class="muted">ve ${S.rivals.length-8} rakip daha</span>`:''}<br><span class="muted">🔴 girdi yok · 🟠 uyarı · 📉 geçen ay zarar · 🔨 inşaat${MV.rt?' · rotalar: <b style="color:#f59e0b">tır</b> <b style="color:#60a5fa">tren</b> <b style="color:#22d3ee">gemi</b>':''}</span>`}</div>
+ <div class="mapleg"><span id="mapStat"></span><br>${MV.mode==='w'?'<span class="dot" style="background:#16a34a"></span>Talep güçlü <span class="dot" style="background:#d97706"></span>Normal <span class="dot" style="background:#dc2626"></span>Zayıf':`<span class="dot" style="background:${ME_COL}"></span>Sen ${S.rivals.slice(0,8).map((r,i)=>`<span class="dot" style="background:${RIVAL_COL[i%8]}"></span>${esc(r.name)}`).join(' ')}${S.rivals.length>8?` <span class="muted">ve ${S.rivals.length-8} rakip daha</span>`:''}<br><span class="muted">🔴 girdi yok · 🟠 uyarı · 📉 geçen ay zarar · 🔨 inşaat · 🏢 tesis sayısı (yakınlaştırınca ayrıntı)${MV.rt?' · rotalar: <b style="color:#f59e0b">tır</b> <b style="color:#60a5fa">tren</b> <b style="color:#22d3ee">gemi</b>':''}</span>`}</div>
  <div id="mapPanel" class="mappanel"></div></div><div class="muted" style="font-size:11px;margin-top:4px">Harita verisi: © OpenStreetMap katkıcıları (ODbL), Natural Earth.</div>`;},
 ozet(){
  const L=S.ledger,gelir=L.perakende+L.toptan+L.turizm+L.ihracat+L.tesvik,gider=L.alim+L.nakliye+L.isletme+(L.faiz||0)+L.kdv+L.kv;const last=S.history[0];
