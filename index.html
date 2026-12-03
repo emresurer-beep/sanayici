@@ -751,7 +751,7 @@ function addP(p,f,v){const X=S.prod[p]||(S.prod[p]={m:{u:0,s:0,g:0},t:{u:0,s:0,g
 
 // ======================= DURUM =======================
 let lojPer='m',gundemF='all';
-let S=null, view='harita', viewArg=null, timer=null, period='m', grpFilter='all';
+let S=null, view='harita', viewArg=null, timer=null, period='m', grpFilter='all', tsSort='id', tsCity='all';
 function newGame(company,capital){oppC.d=-1;
  const market={},comp={},dPrev=typeof S!=='undefined'&&S?S.diff:undefined;
  for(const p in PRODUCTS){const P=PRODUCTS[p];market[p]=P.tier===2?P.base*0.8:P.base;}
@@ -1473,18 +1473,19 @@ ozet(){
 },
 tesisler(){
  if(!S.buildings.length)return `<div class="card">Henüz tesisin yok. <a onclick="go('insa')">İnşa Et</a> sekmesinden başla.</div>`;
- const list=S.buildings.filter(b=>grpFilter==='all'||grp(b)===grpFilter);
+ const list=S.buildings.filter(b=>(grpFilter==='all'||grp(b)===grpFilter)&&(tsCity==='all'||b.city===tsCity)&&(tsSort!=='loss'||(b.buildLeft===0&&profit(b.st[period])<0)));
+ {const P=b=>profit(b.st[period]);if(tsSort==='kar')list.sort((a,b)=>P(b)-P(a));else if(tsSort==='zarar'||tsSort==='loss')list.sort((a,b)=>P(a)-P(b));else if(tsSort==='roi')list.sort((a,b)=>P(b)/Math.max(1,b.invested)-P(a)/Math.max(1,a.invested));else if(tsSort==='sehir')list.sort((a,b)=>cityById(a.city).name.localeCompare(cityById(b.city).name,'tr'));else if(tsSort==='satis')list.sort((a,b)=>(b.st[period].gelir||0)-(a.st[period].gelir||0));}
  const tot=newSt();let inv=0,tp=0,nb=0;
  const pmx=Math.max(1,...list.map(b=>Math.abs(profit(b.st[period]))));
  const rows=list.map(b=>{const s=b.st[period];for(const f of STF)tot[f]+=s[f]||0;inv+=b.invested;const k=profit(b.st.t);tp+=k;const kp=profit(s);if(kp<0&&b.buildLeft===0)nb++;
   const sales=s.acc?s.gelir-(s.ko||0)+s.ic:s.gelir+s.ic,cost=sales-kp,T=BTYPES[b.type];
   const st=b.buildLeft>0?`<span class="pill warn">🔨 ${b.buildLeft} gün</span>`:'';
-  return `<tr><td><div style="display:flex;gap:8px;align-items:center"><span style="font-size:22px">${T.icon}</span><div><a onclick="go('tesis',${b.id})"><b>${esc(b.name)}</b></a><div class="muted" style="font-size:12px">${T.short} · ${cityById(b.city).name} · sev. ${b.level}${b.product?' · '+PRODUCTS[b.product].name:''}${b.product&&s.uret?` · ${fmt1(s.uret)} üretim`:''}${s.satAdet?` · ${fmt1(s.satAdet)} satış`:''}</div>${b.warn&&b.buildLeft===0?`<div style="font-size:12px;color:var(--warn,#c80)">⚠️ ${esc(b.warn)}</div>`:''}</div></div></td>
+  return `<tr><td><div style="display:flex;gap:8px;align-items:center"><span style="font-size:22px">${T.icon}</span><div><a onclick="go('tesis',${b.id})"><b>${esc(b.name)}</b></a><div class="muted" style="font-size:12px">${T.short} · ${cityById(b.city).name} · sev. ${b.level}${b.product?' · '+PRODUCTS[b.product].name:''}${b.product&&s.uret?` · ${fmt1(s.uret)} üretim`:''}${s.satAdet?` · ${fmt1(s.satAdet)} satış`:''}${tsSort==='roi'&&b.invested>0&&(period==='m'||period==='lm')?` · <b>yatırıma göre aylık %${(kp/b.invested*100).toFixed(1).replace('.',',')}</b>`:''}</div>${b.warn&&b.buildLeft===0?`<div style="font-size:12px;color:var(--warn,#c80)">⚠️ ${esc(b.warn)}</div>`:''}</div></div></td>
   <td class="n hm">${tl(sales)}</td><td class="n hm">${tl(cost)}</td><td class="n"><b class="${kp>=0?'good':'bad'}">${tlc(kp)}</b><div class="pbar"><span style="width:${Math.round(Math.abs(kp)/pmx*100)}%;background:var(--${kp>=0?'good':'bad'})"></span></div></td><td class="n hm">${tlc(k)}</td><td class="n hm">${tl(b.invested)}</td><td style="text-align:center">${st}</td></tr>`;}).join('');
  const tsales=tot.gelir-(tot.ko||0)+tot.ic,tcost=tsales-profit(tot),tk=profit(tot);
  const gsel=`<select onchange="grpFilter=this.value;render()" style="margin:0 6px 6px 0">${[['all','Tüm tesisler'],...Object.entries(GROUPS)].filter(([k])=>k==='all'||S.buildings.some(b=>grp(b)===k)).map(([k,n])=>`<option value="${k}" ${grpFilter===k?'selected':''}>${n} (${k==='all'?S.buildings.length:S.buildings.filter(b=>grp(b)===k).length})</option>`).join('')}</select>`;
  return `<div class="card"><h2>🏭 Tesislerim</h2>
- <div style="display:flex;flex-wrap:wrap;align-items:center">${gsel}${periodSeg()}</div>
+ <div style="display:flex;flex-wrap:wrap;align-items:center">${gsel}<select onchange="tsCity=this.value;render()" style="margin:0 6px 6px 0"><option value="all">Tüm şehirler</option>${[...new Set(S.buildings.map(b=>b.city))].map(c=>cityById(c)).sort((a,b)=>a.name.localeCompare(b.name,'tr')).map(c=>`<option value="${c.id}" ${tsCity===c.id?'selected':''}>${esc(c.name)} (${S.buildings.filter(b=>b.city===c.id).length})</option>`).join('')}</select><select onchange="tsSort=this.value;render()" style="margin:0 6px 6px 0">${[['id','Sıra: kuruluş'],['kar','En kârlı üstte'],['zarar','En çok zarar üstte'],['roi','Yatırıma göre en kârlı'],['satis','En çok satış'],['sehir','Şehre göre'],['loss','Sadece zarar edenler']].map(([k,n])=>`<option value="${k}" ${tsSort===k?'selected':''}>${n}</option>`).join('')}</select>${periodSeg()}</div>
  <div class="grid" style="margin:6px 0 10px"><div class="card"><div class="muted">Satış (${PERIODS[period].toLowerCase()}, KDV hariç)</div><div class="big">${tl(tsales)}</div></div><div class="card"><div class="muted">Kâr / zarar</div><div class="big ${tk>=0?'good':'bad'}">${tlc(tk)}</div></div><div class="card"><div class="muted">Tesis</div><div class="big">${list.length}</div>${nb?`<div class="bad">${nb} tanesi zararda</div>`:''}</div><div class="card"><div class="muted">Toplam yatırım</div><div class="big">${tl(inv)}</div></div></div>
  <div class="scroll"><table><tr><th>Tesis</th><th class="n hm">Satış geliri</th><th class="n hm">Gider</th><th class="n">Kâr / zarar</th><th class="n hm">Başından beri kâr</th><th class="n hm">Yatırım</th><th></th></tr>${rows}
  <tr class="tot"><td>TOPLAM</td><td class="n hm">${tl(tsales)}</td><td class="n hm">${tl(tcost)}</td><td class="n">${tlc(tk)}</td><td class="n hm">${tlc(tp)}</td><td class="n hm">${tl(inv)}</td><td></td></tr></table></div>
