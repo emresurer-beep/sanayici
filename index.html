@@ -1312,19 +1312,33 @@ function sellBuilding(b){const v=b.invested*0.5;if(!confirm(`${b.name} ${tl(v)} 
 // ======================= KAYIT SİSTEMİ =======================
 // Kayıtlar bu bilgisayardaki tarayıcının içinde, isimli kayıt yuvalarında tutulur. İsteğe bağlı olarak oyun klasörüne de yedeklenir.
 const SLOTKEY='sanayici_kayitlar_v2', AUTO='Otomatik kayıt';
-function readSlots(){try{return JSON.parse(localStorage.getItem(SLOTKEY)||'{}');}catch(e){return {};}}
-function writeSlots(o){localStorage.setItem(SLOTKEY,JSON.stringify(o));}
-function meta(){return {company:S.company,date:dateStr(S.day),cash:S.cash,saved:new Date().toLocaleString('tr-TR')};}
-function saveTo(name,silent){try{const o=readSlots();o[name]={meta:meta(),data:S};writeSlots(o);if(!silent)toast(`Kaydedildi: "${name}". Oyunu bir dahaki açışında 📂 Kayıtlar menüsünden yükleyebilirsin.`);return true;}
- catch(e){if(!silent)toast('Kaydedilemedi (tarayıcı hafızası dolu olabilir). Kayıtlar menüsünden eski kayıtları sil.');return false;}}
+// Kayıtlar cihazın veritabanında (IndexedDB) durur: tarayıcının 5 MB'lık localStorage sınırına takılmaz. IndexedDB yoksa eski yönteme döner.
+let IDBOK=true,SLOTM={},DBH=null;
+function lsSlots(){try{return JSON.parse(localStorage.getItem(SLOTKEY)||'{}');}catch(e){return {};}}
+function readSlots(){return SLOTM;}
+function idbH(){return DBH?Promise.resolve(DBH):idb().then(d=>(DBH=d));}
+function idbTx(ops){return idbH().then(db=>new Promise((res,rej)=>{const t=db.transaction('h','readwrite'),st=t.objectStore('h');ops(st);t.oncomplete=()=>res(true);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);}));}
+const metaIdx=()=>{const o={};for(const k in SLOTM)o[k]=SLOTM[k].meta;return o;};
+function meta(){return {company:S.company,date:dateStr(S.day),cash:S.cash,saved:new Date().toLocaleString('tr-TR'),ts:Date.now()};}
+function saveFail(){const t='⚠️ Oyun kaydedilemedi: cihaz hafızası dolu olabilir. 📂 Kayıtlar menüsünden eski kayıtları sil ya da yedek dosyası al.';addLog(t,'bad');toast(t);}
+function lsSave(name,m,data){try{const o=lsSlots();o[name]={meta:m,data};localStorage.setItem(SLOTKEY,JSON.stringify(o));return true;}catch(e){return false;}}
+function saveTo(name,silent){if(!S)return false;const m=meta();SLOTM[name]={meta:m};
+ if(!IDBOK){if(!lsSave(name,m,S)){saveFail();return false;}}
+ else{let snap;try{snap=structuredClone(S);}catch(e){snap=JSON.parse(JSON.stringify(S));}idbTx(st=>{st.put(snap,'slot:'+name);st.put(metaIdx(),'smeta');}).then(()=>{try{const o=lsSlots();if(o[name]){delete o[name];localStorage.setItem(SLOTKEY,JSON.stringify(o));}}catch(e){}}).catch(()=>{if(!lsSave(name,m,snap))saveFail();});}
+ if(!silent)toast(`Kaydedildi: "${name}". Oyunu bir dahaki açışında 📂 Kayıtlar menüsünden yükleyebilirsin.`);return true;}
+async function slotsInit(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(e){}
+ try{const m=await idbGet('smeta');for(const k in (m||{}))SLOTM[k]={meta:m[k]};const old=lsSlots(),add=Object.keys(old).filter(k=>old[k]&&old[k].data&&(!SLOTM[k]||(old[k].meta.ts||0)>(SLOTM[k].meta.ts||0)));
+  if(add.length)await idbTx(st=>{for(const k of add){st.put(old[k].data,'slot:'+k);SLOTM[k]={meta:old[k].meta};}st.put(metaIdx(),'smeta');});
+  if(Object.keys(old).length)localStorage.removeItem(SLOTKEY);}
+ catch(e){IDBOK=false;const o=lsSlots();for(const k in o)SLOTM[k]={meta:o[k].meta};}}
 function autoSave(){saveTo(AUTO,true);}
 function quickSave(){if(!S.slot){askSlotName();return;}saveTo(S.slot);folderBackup(true);}
 function askSlotName(){setSpeed(0);
  modal(`<h2>Kaydet</h2><label>Kayıt adı</label><input id="slotName" style="width:100%" value="${esc(S.slot||S.company)}">
  <p class="muted">Kayıt bu bilgisayarda, oyunun içinde saklanır. Dosya aramana gerek yok: oyunu tekrar açınca 📂 Kayıtlar menüsünde görürsün.</p>
  <button class="b" onclick="const n=$('#slotName').value.trim();if(n){S.slot=n;saveTo(n);folderBackup(true);closeModal();}">Kaydet</button> <button class="b2" onclick="closeModal()">Vazgeç</button>`);}
-function loadSlot(name){const o=readSlots();if(!o[name])return;S=o[name].data;migrate();if(name!==AUTO)S.slot=name;closeModal();setSpeed(0);go('harita');toast(`"${name}" yüklendi.`);}
-function deleteSlot(name){if(!confirm(`"${name}" kaydı silinsin mi?`))return;const o=readSlots();delete o[name];writeSlots(o);showSaves();}
+async function loadSlot(name){let d=null;if(IDBOK){try{d=await idbGet('slot:'+name);}catch(e){}}if(!d){const o=lsSlots();d=o[name]&&o[name].data;}if(!d){toast('Kayıt bulunamadı.');return;}S=d;migrate();if(name!==AUTO)S.slot=name;closeModal();setSpeed(0);go('harita');toast(`"${name}" yüklendi.`);}
+function deleteSlot(name){if(!confirm(`"${name}" kaydı silinsin mi?`))return;delete SLOTM[name];if(IDBOK)idbTx(st=>{st.delete('slot:'+name);st.put(metaIdx(),'smeta');}).catch(()=>{});try{const o=lsSlots();if(o[name]){delete o[name];localStorage.setItem(SLOTKEY,JSON.stringify(o));}}catch(e){}showSaves();}
 function migrate(){delete S.ceo;if(!S.mg44){S.mg44=1;for(const b of S.buildings||[])for(const k in b.st||{}){const t=b.st[k];if(!t||t.acc)continue;let iv=0;for(const p in b.inv||{}){const I=b.inv[p];if(I.qty>0)iv+=I.qty*(I.c??0);}const keep=k==='t'?iv:0;Object.assign(t,{acc:1,ko:t.kdv||0,smm:(t.alim||0)+(t.icAlim||0)-keep,icFark:0,capDc:0,capDp:0,nakCap:0,fire:0,amort:t.amort||0,dm:0});}}for(const L of [S.ledger,S.total])if(L)for(const f of ['kira','turev','menkul','istirak'])if(L[f]==null)L[f]=0;if(!S.mg43){S.mg43=1;for(const b of S.buildings||[])for(const i in b.sources||{}){const v=b.sources[i];if(typeof v==='number'||/^\d+$/.test(v)){const x=(S.buildings||[]).find(y=>y.id==v);if(x&&!isDepot(x))b.sources[i]=(+v)+'+';}}}initEcon();initNews();initTour();initFin();for(const k of ['ihracat','tesvik','kdv','kv','turizm','finans','hizmet']){S.total[k]=S.total[k]||0;S.ledger[k]=S.ledger[k]||0;}for(const b of S.buildings){if(b.wageMult==null)b.wageMult=1;if(b.mor==null)b.mor=65;b.strike=b.strike||0;b.sellTo=b.sellTo||'toptan';}S.tech=S.tech||{};S.research=S.research||[];S.hold=S.hold||{};S.ipo=S.ipo||0;for(const r of S.rivals)r.shares=r.shares||1e6;for(const k of ['arge','temettu']){S.total[k]=S.total[k]||0;S.ledger[k]=S.ledger[k]||0;}S.loan=S.loan||0;S.events=S.events||[];S.quests=S.quests||{};S.rivals=S.rivals||makeRivals(S.startCash||1e7);S.total.faiz=S.total.faiz||0;S.ledger.faiz=S.ledger.faiz||0;for(const b of S.buildings){b.st=b.st||newStats();b.lastSold=b.lastSold||{};if(b.rate==null)b.rate=1;}S.prod=S.prod||{};S.total=S.total||newLedger();fillProducts();rivalsInit();
  if(!S.madeP){S.madeP={};for(const b of S.buildings){const t=grp(b);if((t==='ham'||t==='fab')&&b.product)S.madeP[b.product]=1;}}if(S.capIn==null)S.capIn=S.startCash||0;S.accC=S.accC||{net:0,div:0};S.pcm=S.pcm||{};for(const b of S.buildings)if(b.dep==null)b.dep=0;if(!S.invC0){clsC={k:''};S.invC0=invCostBy();}S.cg=S.cg||{};S.rmode=S.rmode||{};S.licC=S.licC||{};S.tt=S.tt||{};S.rel=S.rel||{};if(S.rep==null)S.rep=50;if(S.depOn==null){S.depOn=true;addLog('💰 Yeni: boş nakdin artık vadeli mevduatta faiz kazanıyor (Finans → Banka ve finans). İstersen kapatabilirsin.','good');}cgApply();}
 
@@ -1353,7 +1367,7 @@ function applyFile(t){oppC.d=-1;try{const d=JSON.parse(t);if(!d.buildings||d.v!=
 async function showSaves(){setSpeed(0);const o=readSlots();const names=Object.keys(o).sort((a,b)=>a===AUTO?-1:b===AUTO?1:a.localeCompare(b,'tr'));
  let dirName='';if(fsOK()){try{if(!dirHandle)dirHandle=await idbGet('dir');}catch(e){}if(dirHandle)dirName=dirHandle.name;}
  modal(`<h2>Kayıtlar</h2>
- <p class="muted">Kayıtların bu bilgisayarda, oyunun içinde saklanır. "İndirilenler" klasörüne hiçbir şey inmez. Oyun her ay sonunda ayrıca "${AUTO}" yuvasına kendini kaydeder.</p>
+ <p class="muted">Kayıtların bu bilgisayarda, oyunun içinde saklanır. "İndirilenler" klasörüne hiçbir şey inmez. Oyun her ay sonunda ve uygulamadan çıkınca ayrıca "${AUTO}" yuvasına kendini kaydeder. Kayıtlar cihazın veritabanında durur, büyük şirketlerde de yer sıkıntısı olmaz.${IDBOK?'':' <b class="bad">Bu tarayıcıda veritabanı kapalı, kayıtlar küçük tarayıcı hafızasına yazılıyor: ara sıra yedek dosyası al.</b>'}</p><p class="muted" style="font-size:12px">📱 iPhone ipucu: Safari, uzun süre açılmayan sitelerin verilerini silebilir. Oyunu Safari'de Paylaş → <b>Ana Ekrana Ekle</b> ile uygulama gibi açarsan kayıtların güvende kalır.</p>
  ${names.length?`<table><tr><th>Kayıt</th><th>Şirket</th><th>Oyun tarihi</th><th class="n">Nakit</th><th>Kaydedilme</th><th></th></tr>
  ${names.map(n=>{const m=o[n].meta;return `<tr><td><b>${esc(n)}</b></td><td>${esc(m.company)}</td><td>${m.date}</td><td class="n">${tl(m.cash)}</td><td class="muted">${m.saved}</td>
   <td style="white-space:nowrap"><button class="b" data-load="${esc(n)}">Yükle</button> <button class="b2" data-del="${esc(n)}">Sil</button></td></tr>`;}).join('')}</table>`:'<p>Henüz kayıt yok.</p>'}
@@ -3442,8 +3456,8 @@ function startGame(){const cap=capSel;if(!(cap>=100000)){toast('Sermaye en az 10
  S={diff:diffSel};newGame($('#cname').value.trim(),cap);S.diff=diffSel;S.licOn=licSel;invStart(invSel,cap);closeModal();setSpeed(0);go('harita');}
 
 // ======================= BAŞLAT =======================
-(function init(){
- const o=readSlots();
+(async function init(){
+ await slotsInit();const o=readSlots();
  if(Object.keys(o).length){S=null;showSaves();$('#main').innerHTML='<div class="card">Bir kayıt yükle ya da yeni oyun başlat.</div>';}
  else askNew();
 })();
