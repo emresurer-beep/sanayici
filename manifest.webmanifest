@@ -6,11 +6,40 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#1d2330",
-  "theme_color": "#1d2330",
+  "background_color": "#070b12",
+  "theme_color": "#0c1322",
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
-  ]
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "./",
+  "description": "Türkçe ticaret ve sanayi simülasyonu: tarla, fabrika, mağaza zincirini kur, şirketini büyüt.",
+  "categories": [
+    "games",
+    "business",
+    "simulation"
+  ],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  }
 }

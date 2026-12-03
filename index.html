@@ -275,6 +275,17 @@ th{color:var(--muted)}
 #sideTop .srow span{white-space:nowrap}#sideTop .srow b{white-space:nowrap}
 @media (min-width:1100px) and (max-width:1699px){.big{font-size:19px}}
 @media (max-width:760px){.grid>.card:has(h2){grid-column:1/-1}}
+#splash{position:fixed;inset:0;z-index:99;background:radial-gradient(700px 420px at 50% 35%,#16304f 0,#070b12 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;transition:opacity .45s ease,visibility .45s;font-family:inherit}
+#splash.out{opacity:0;visibility:hidden;pointer-events:none}
+#splash{animation:splout .4s 3s forwards}@keyframes splout{to{opacity:0;visibility:hidden}}
+#splash img{width:104px;height:104px;border-radius:24px;box-shadow:0 14px 40px rgba(0,0,0,.5);animation:spl .7s ease both}
+#splash b{font-size:26px;letter-spacing:.02em;margin-top:8px}#splash span{color:#8fa3bd;font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+#splash i{width:120px;height:3px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:14px;overflow:hidden;position:relative}#splash i:after{content:"";position:absolute;inset:0;width:40%;background:#4da3ff;border-radius:3px;animation:spb .9s ease-in-out infinite}
+@keyframes spl{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}@keyframes spb{from{left:-40%}to{left:100%}}
+@keyframes pgin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#main.pg{animation:pgin .2s ease both}
+@media (prefers-reduced-motion:reduce){#main.pg,#splash img{animation:none}}
+@media (display-mode:standalone){html,body{overscroll-behavior:none}header,nav,#navrow,#subnav{user-select:none;-webkit-user-select:none}header{-webkit-app-region:drag;app-region:drag}header button,header .stat{-webkit-app-region:no-drag;app-region:no-drag}}
 </style>
 </head>
 <body>
@@ -298,10 +309,12 @@ th{color:var(--muted)}
     <button onclick="go('yardim')" title="Nasıl oynanır">❓<span class="hl"> Nasıl oynanır</span></button>
     <button id="btnSave" title="Kaydet">💾<span class="hl"> Kaydet</span></button>
     <button id="btnSaves" title="Kayıtlar">📂<span class="hl"> Kayıtlar</span></button>
+    <button id="btnInstall" title="Uygulama olarak yükle" style="display:none" onclick="appInstall()">⬇️<span class="hl"> Yükle</span></button>
     <button id="btnTheme" title="Açık / koyu tema" onclick="themeToggle()">🌓</button>
     <button id="btnNew" title="Yeni oyun">🆕<span class="hl"> Yeni oyun</span></button>
   </span>
 </header>
+<div id="splash"><img src="icon-192.png" alt=""><b>Sanayici</b><span>Ticaret ve Sanayi</span><i></i></div>
 <div id="navrow"><div id="sideTop" class="side"></div><nav id="nav"></nav>
 <div id="subnav"></div><div id="sideLog" class="side"></div></div>
 <main id="main"></main>
@@ -1234,7 +1247,7 @@ function closeModal(){$('#modal').innerHTML='';}
 const OPPV={ozet:'En iyi fırsatların',pazar:'Piyasadaki fırsatlar',tesisler:'Tesislerin için öneriler',stok:'Stok ve ticaret fırsatları'};
 const SCREENS=[{k:'harita',i:'🗺️',n:'Harita',v:['harita','sehirler','arastirma','turizm','dis','lojistik']},{k:'sirket',i:'🏭',n:'Şirketim',v:['tesisler','stok','insa','personel','reklam','kurumsal','holding']},{k:'piyasa',i:'🛒',n:'Piyasa',v:['pazar','emtia','borsa','urunrap','urunler']},{k:'rapor',i:'📊',n:'Rapor',v:['rapor','gelir','smm','nakit','maliyetler','ekonomi','siralama']},{k:'finans',i:'🏦',n:'Finans',v:['banka','emlak','finans','arge']},{k:'gundem',i:'📰',n:'Gündem',v:['ozet','firsat','gundem','hedef']}];
 const TABS=[['harita','🗺️ Harita'],['ozet','Özet'],['firsat','🎯 Fırsatlar'],['gundem','📰 Gündem'],['hedef','🎯 Hedefler'],['tesisler','Tesislerim'],['stok','📦 Stoklarım'],['insa','İnşa Et'],['urunrap','Ürün Raporu'],['sehirler','Şehirler'],['arastirma','🔎 Pazar Araştırması'],['pazar','Toptan Pazar'],['rapor','⚖️ Bilanço'],['gelir','📈 Gelir tablosu'],['smm','🧾 Satışların maliyeti'],['nakit','💸 Nakit akımı'],['maliyetler','🏭 Maliyetler'],['ekonomi','🌍 Ekonomi ve Vergi'],['dis','🚢 Dış Ticaret'],['personel','👷 Personel'],['reklam','📣 Reklam'],['kurumsal','🤝 Büyüme ve hukuk'],['holding','🏢 Holding'],['lojistik','🚚 Lojistik'],['finans','🏛️ Finans ve Hizmet'],['turizm','🏨 Turizm'],['banka','🏦 Banka'],['emlak','🏢 Gayrimenkul'],['emtia','📊 Emtia Borsası'],['borsa','📈 Borsa'],['arge','🔬 Ar-Ge'],['siralama','🏆 Sıralama'],['urunler','Ürünler'],['yardim','Nasıl Oynanır']];
-function go(v,arg){view=v;viewArg=arg;render();window.scrollTo(0,0);}
+function go(v,arg){const ch=v!==view||arg!==viewArg;view=v;viewArg=arg;render();window.scrollTo(0,0);if(ch){const m=$('#main');m.classList.remove('pg');void m.offsetWidth;m.classList.add('pg');}}
 function render(fromTick){
  if(!S)return;
  $('#hCompany').textContent=S.company;$('#hDate').textContent='📅 '+dateStr(S.day);
@@ -3151,6 +3164,13 @@ function startGame(){const cap=capSel;if(!(cap>=100000)){toast('Sermaye en az 10
 window.addEventListener('beforeunload',()=>{if(S)autoSave();});
 // telefonda uygulama arka plana alınınca kaydet
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&S)autoSave();});
+// uygulama gibi: açılış ekranı, yükleme düğmesi, pencereyi ekrana oturt
+setTimeout(()=>{const e=$('#splash');if(e)e.classList.add('out');},650);
+let instEv=null;const isApp=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=$('#btnInstall');if(b)b.style.display='';});
+addEventListener('appinstalled',()=>{instEv=null;const b=$('#btnInstall');if(b)b.style.display='none';toast('✅ Sanayici uygulama olarak yüklendi. Masaüstündeki simgeden açabilirsin.');});
+function appInstall(){if(instEv){instEv.prompt();instEv.userChoice.finally(()=>{instEv=null;});}else toast('Tarayıcı menüsünden "Uygulamayı yükle" ya da "Ana ekrana ekle" seçeneğini kullan.');}
+if(isApp()&&innerWidth>900){try{if(outerWidth<screen.availWidth*0.9||outerHeight<screen.availHeight*0.9){moveTo(0,0);resizeTo(screen.availWidth,screen.availHeight);}}catch(e){}}
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
